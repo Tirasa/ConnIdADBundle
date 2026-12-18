@@ -50,11 +50,11 @@ import net.tirasa.connid.bundles.ad.util.ADGuardedPasswordAttribute;
 import net.tirasa.connid.bundles.ad.util.ADUtilities;
 import net.tirasa.connid.bundles.ldap.commons.GroupHelper.GroupMembership;
 import net.tirasa.connid.bundles.ldap.commons.GroupHelper.Modification;
+import net.tirasa.connid.bundles.ldap.commons.LdapConstants;
+import net.tirasa.connid.bundles.ldap.commons.LdapEntry;
 import net.tirasa.connid.bundles.ldap.modify.LdapUpdate;
 import net.tirasa.connid.bundles.ldap.schema.GuardedPasswordAttribute;
 import net.tirasa.connid.bundles.ldap.schema.GuardedPasswordAttribute.Accessor;
-import net.tirasa.connid.bundles.ldap.commons.LdapConstants;
-import net.tirasa.connid.bundles.ldap.commons.LdapEntry;
 import org.identityconnectors.common.Pair;
 import org.identityconnectors.common.StringUtil;
 import org.identityconnectors.common.logging.Log;
@@ -322,7 +322,7 @@ public class ADUpdate extends LdapUpdate {
                     newUACValue = (newUACValue == -1 ? currentUACValue : newUACValue) + ADConnector.UF_PASSWD_NOTREQD;
                 }
             }
-            
+
             if (status != null) {
                 if ((currentUACValue & UF_ACCOUNTDISABLE) == UF_ACCOUNTDISABLE && status) {
                     newUACValue = (newUACValue == -1 ? currentUACValue : newUACValue) - UF_ACCOUNTDISABLE;
@@ -365,9 +365,9 @@ public class ADUpdate extends LdapUpdate {
             final Pair<Attributes, GuardedPasswordAttribute> attrs,
             final int ldapModifyOp) {
 
-        final List<ModificationItem> modItems = new ArrayList<ModificationItem>(attrs.first.size());
+        final List<ModificationItem> modItems = new ArrayList<ModificationItem>(attrs.getKey().size());
 
-        NamingEnumeration<? extends javax.naming.directory.Attribute> attrEnum = attrs.first.getAll();
+        NamingEnumeration<? extends javax.naming.directory.Attribute> attrEnum = attrs.getKey().getAll();
 
         while (attrEnum.hasMoreElements()) {
             final javax.naming.directory.Attribute attr = attrEnum.nextElement();
@@ -377,8 +377,8 @@ public class ADUpdate extends LdapUpdate {
             }
         }
 
-        if (attrs.second != null) {
-            attrs.second.access(new Accessor() {
+        if (attrs.getValue() != null) {
+            attrs.getValue().access(new Accessor() {
 
                 @Override
                 public void access(javax.naming.directory.Attribute attr) {
@@ -461,8 +461,9 @@ public class ADUpdate extends LdapUpdate {
                             SID.parse((byte[]) objectsid.get()),
                             NumberFacility.getUIntBytes(Long.parseLong(primaryGroupID.get().toString())));
 
-                    final Set<SearchResult> res = utils.basicLdapSearch(String.format(
-                            "(&(objectclass=group)(%s=%s))", OBJECTSID, Hex.getEscaped(groupSID.toByteArray())),
+                    final Set<SearchResult> res = utils.basicLdapSearch(
+                            "(&(objectclass=group)(%s=%s))".formatted(
+                                    OBJECTSID, Hex.getEscaped(groupSID.toByteArray())),
                             ((ADConfiguration) conn.getConfiguration()).getBaseContexts());
 
                     if (res == null || res.isEmpty()) {

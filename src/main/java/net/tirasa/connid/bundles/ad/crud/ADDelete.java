@@ -37,7 +37,7 @@ public class ADDelete extends LdapDelete {
     public void execute() {
         final String entryDN;
         if (OBJECTGUID.equals(conn.getSchema().getLdapUidAttribute(oclass))) {
-            entryDN = String.format("<GUID=%s>", uid.getUidValue());
+            entryDN = "<GUID=%s>".formatted(uid.getUidValue());
         } else {
             entryDN = LdapSearches.getEntryDN(conn, oclass, uid);
         }

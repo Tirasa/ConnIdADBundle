@@ -21,17 +21,17 @@ import org.junit.jupiter.api.BeforeAll;
 
 public class UserTest extends AbstractTest {
 
-    protected static TestUtil util;
+    protected static TestUtil UTIL;
 
     @BeforeAll
     public static void init() {
         AbstractTest.init();
-        util = new TestUtil(connector, conf, ObjectClass.ACCOUNT);
-        AbstractTest.baseSetup(util);
+        UTIL = new TestUtil(CONNECTOR, CONF, ObjectClass.ACCOUNT);
+        AbstractTest.baseSetup(UTIL);
     }
 
     @AfterAll
     public static void cleanup() {
-        AbstractTest.cleanup(util);
+        AbstractTest.cleanup(UTIL);
     }
 }

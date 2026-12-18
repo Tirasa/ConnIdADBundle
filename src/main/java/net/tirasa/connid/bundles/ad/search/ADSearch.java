@@ -16,7 +16,6 @@
 package net.tirasa.connid.bundles.ad.search;
 
 import com.sun.jndi.ldap.ctl.VirtualListViewControl;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -95,7 +94,7 @@ public class ADSearch extends LdapSearch {
             }
         });
     }
-    
+
     @Override
     public final void execute() {
         final String[] attrsToGetOption = options.getAttributesToGet();
@@ -145,7 +144,7 @@ public class ADSearch extends LdapSearch {
             }
             searchScope = getLdapSearchScope(ignoreUserAnyObjectConfig);
         } else {
-            // Would be good to check that filterEntryDN is under the configured 
+            // Would be good to check that filterEntryDN is under the configured
             // base contexts. However, the adapter is likely to pass entries
             // outside the base contexts, so not checking in order to be on the
             // safe side.
@@ -222,10 +221,10 @@ public class ADSearch extends LdapSearch {
                 } catch (InvalidNameException e) {
                     return false;
                 }
-            }) ? Collections.<String>singletonList(prefix.toString()) : Collections.emptyList();
+            }) ? List.of(prefix.toString()) : List.of();
         } catch (InvalidNameException ine) {
             LOG.info(ine, "'{0}' is not am entry DN. Let's try derive it", filterEntryDN);
-            final LdapName prefix = new LdapName(String.format("CN=%s", filterEntryDN));
+            final LdapName prefix = new LdapName("CN=%s".formatted(filterEntryDN));
             return getBaseDNs().stream().map(bdn -> {
                 try {
                     return new LdapName(bdn).addAll(prefix).toString();

@@ -55,7 +55,7 @@ class ADSchemaBuilder extends LdapSchemaBuilder {
         "mustcontain",
         "systemmustcontain" };
 
-    public ADSchemaBuilder(final ADConnection conn) {
+    ADSchemaBuilder(final ADConnection conn) {
         super(conn);
     }
 
@@ -191,9 +191,9 @@ class ADSchemaBuilder extends LdapSchemaBuilder {
     }
 
     private AttributeInfo handleAttribute(final String displayName) {
-        final String IS_SINGLE_VALUE = "isSingleValued";
-        final String SYSTEM_ONLY = "systemOnly";
-        final String LDAP_DISPLAY_NAME = "lDAPDisplayName";
+        final String isSingleValueAttr = "isSingleValued";
+        final String systemOnlyAttr = "systemOnly";
+        final String ldapDisplayName = "lDAPDisplayName";
 
         final Set<Flags> flags = EnumSet.noneOf(Flags.class);
 
@@ -210,7 +210,7 @@ class ADSchemaBuilder extends LdapSchemaBuilder {
         // ------------------------------
         final SearchControls searchCtls = LdapInternalSearch.createDefaultSearchControls();
         searchCtls.setSearchScope(SearchControls.SUBTREE_SCOPE);
-        searchCtls.setReturningAttributes(new String[] { IS_SINGLE_VALUE, SYSTEM_ONLY });
+        searchCtls.setReturningAttributes(new String[] { isSingleValueAttr, systemOnlyAttr });
         // ------------------------------
 
         int i = 0;
@@ -226,7 +226,7 @@ class ADSchemaBuilder extends LdapSchemaBuilder {
 
                 final NamingEnumeration<SearchResult> result = ctx.search(
                         dn.toString(),
-                        LDAP_DISPLAY_NAME + "=" + displayName,
+                        ldapDisplayName + "=" + displayName,
                         searchCtls);
 
                 if (result != null && result.hasMoreElements()) {
@@ -241,17 +241,18 @@ class ADSchemaBuilder extends LdapSchemaBuilder {
         }
 
         if (attributes != null) {
-            final Attribute isSingle = attributes.get(IS_SINGLE_VALUE);
+            final Attribute isSingle = attributes.get(isSingleValueAttr);
 
             try {
-                if (isSingle == null || isSingle.get() == null || "false".equalsIgnoreCase(isSingle.get().toString())) {
+                if (isSingle == null || isSingle.get() == null
+                        || "false".equalsIgnoreCase(isSingle.get().toString())) {
                     flags.add(Flags.MULTIVALUED);
                 }
             } catch (NamingException e) {
-                LOG.error(e, "Failure retrieving attribute " + IS_SINGLE_VALUE);
+                LOG.error(e, "Failure retrieving attribute " + isSingleValueAttr);
             }
 
-            final Attribute systemOnly = attributes.get(SYSTEM_ONLY);
+            final Attribute systemOnly = attributes.get(systemOnlyAttr);
             try {
                 if ((systemOnly != null
                         && systemOnly.get() != null
@@ -261,7 +262,7 @@ class ADSchemaBuilder extends LdapSchemaBuilder {
                     flags.add(Flags.NOT_UPDATEABLE);
                 }
             } catch (NamingException e) {
-                LOG.error(e, "Failure retrieving attribute " + SYSTEM_ONLY);
+                LOG.error(e, "Failure retrieving attribute " + systemOnlyAttr);
             }
         }
 

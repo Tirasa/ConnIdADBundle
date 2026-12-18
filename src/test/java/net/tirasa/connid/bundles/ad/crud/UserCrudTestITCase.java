@@ -28,7 +28,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -69,10 +68,7 @@ import org.identityconnectors.framework.common.objects.SortKey;
 import org.identityconnectors.framework.common.objects.Uid;
 import org.identityconnectors.framework.common.objects.filter.Filter;
 import org.identityconnectors.framework.common.objects.filter.FilterBuilder;
-import org.identityconnectors.framework.impl.api.APIConfigurationImpl;
-import org.identityconnectors.framework.impl.api.local.JavaClassProperties;
 import org.identityconnectors.test.common.TestHelpers;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 public class UserCrudTestITCase extends UserTest {
@@ -93,7 +89,7 @@ public class UserCrudTestITCase extends UserTest {
         oob.setPageSize(2);
         oob.setSortKeys(new SortKey("sAMAccountName", false));
 
-        connector.search(ObjectClass.ACCOUNT, null, handler, oob.build());
+        CONNECTOR.search(ObjectClass.ACCOUNT, null, handler, oob.build());
 
         assertEquals(2, results.size());
 
@@ -102,7 +98,7 @@ public class UserCrudTestITCase extends UserTest {
         String cookie = "";
         do {
             oob.setPagedResultsCookie(cookie);
-            final SearchResult searchResult = connector.search(ObjectClass.ACCOUNT, null, handler, oob.build());
+            final SearchResult searchResult = CONNECTOR.search(ObjectClass.ACCOUNT, null, handler, oob.build());
             cookie = searchResult.getPagedResultsCookie();
         } while (cookie != null);
 
@@ -112,9 +108,9 @@ public class UserCrudTestITCase extends UserTest {
     @Test
     public void search() {
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("1");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("1");
 
-        // create filter 
+        // create filter
         final Filter filter = FilterBuilder.equalTo(AttributeBuilder.build("sAMAccountName", ids.getValue()));
 
         // create results handler
@@ -125,10 +121,10 @@ public class UserCrudTestITCase extends UserTest {
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
         oob.setAttributesToGet("sAMAccountName");
 
-        connector.search(ObjectClass.ACCOUNT, filter, handler, oob.build());
+        CONNECTOR.search(ObjectClass.ACCOUNT, filter, handler, oob.build());
 
         assertEquals(1, results.size());
-        assertEquals(Collections.singletonList(ids.getValue()),
+        assertEquals(List.of(ids.getValue()),
                 results.get(0).getAttributeByName("sAMAccountName").getValue());
 
         // AD-23 check
@@ -137,13 +133,13 @@ public class UserCrudTestITCase extends UserTest {
 
     @Test
     public void read() {
-        final Map.Entry<String, String> ids = util.getEntryIDs("2");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("2");
 
         // Ask just for sAMAccountName
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
         oob.setAttributesToGet("sAMAccountName");
 
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), oob.build());
 
         assertNotNull(object);
         assertNotNull(object.getAttributes());
@@ -151,23 +147,23 @@ public class UserCrudTestITCase extends UserTest {
         // Returned attributes: sAMAccountName, NAME and UID
         assertEquals(3, object.getAttributes().size());
         assertNotNull(object.getAttributeByName("sAMAccountName"));
-        assertEquals(Collections.singletonList(ids.getValue()), object.getAttributeByName("sAMAccountName").getValue());
+        assertEquals(List.of(ids.getValue()), object.getAttributeByName("sAMAccountName").getValue());
     }
 
     @Test
     public void create() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("11");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("11");
 
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids);
         attributes.add(AttributeBuilder.build(ADConfiguration.PNE_FLAG, true));
         attributes.add(AttributeBuilder.build(ADConfiguration.PNR_FLAG, true));
 
-        final Uid uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+        final Uid uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
@@ -176,9 +172,9 @@ public class UserCrudTestITCase extends UserTest {
         oob.setAttributesToGet(Arrays.asList("memberOf", "userAccountControl"));
 
         // retrieve created object
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
-        // check for memberOf attribute     
+        // check for memberOf attribute
         assertNotNull(object);
         assertNotNull(object.getAttributes());
 
@@ -188,7 +184,7 @@ public class UserCrudTestITCase extends UserTest {
         assertNotNull(object.getAttributeByName("userAccountControl"));
 
         final Set<String> expected = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        expected.addAll(Arrays.asList(conf.getMemberships()));
+        expected.addAll(Arrays.asList(CONF.getMemberships()));
 
         final Set<String> actual = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (Object dn : object.getAttributeByName("memberOf").getValue()) {
@@ -198,10 +194,10 @@ public class UserCrudTestITCase extends UserTest {
         assertEquals(expected, actual);
         assertEquals(ids.getValue(), object.getUid().getUidValue());
         assertEquals(
-                util.getEntryDN(ids.getKey(), ObjectClass.ACCOUNT).toLowerCase(),
+                UTIL.getEntryDN(ids.getKey(), ObjectClass.ACCOUNT).toLowerCase(),
                 object.getName().getNameValue().toLowerCase());
 
-        final Uid authUid = connector.authenticate(
+        final Uid authUid = CONNECTOR.authenticate(
                 ObjectClass.ACCOUNT, // object class
                 ids.getValue(), // uid
                 new GuardedString("Password123".toCharArray()), // password
@@ -209,22 +205,22 @@ public class UserCrudTestITCase extends UserTest {
 
         assertNotNull(authUid);
 
-        connector.delete(ObjectClass.ACCOUNT, uid, null);
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+        CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
     }
 
     @Test
     public void createWithoutDN() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("nodn11");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("nodn11");
 
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids, false);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids, false);
 
-        final Uid uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+        final Uid uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
@@ -233,7 +229,7 @@ public class UserCrudTestITCase extends UserTest {
         oob.setAttributesToGet("memberOf");
 
         // retrieve created object
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         // check for memberOf attribute
         assertNotNull(object);
@@ -244,7 +240,7 @@ public class UserCrudTestITCase extends UserTest {
         assertNotNull(object.getAttributeByName("memberOf"));
 
         final Set<String> expected = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        expected.addAll(Arrays.asList(conf.getMemberships()));
+        expected.addAll(Arrays.asList(CONF.getMemberships()));
 
         final Set<String> actual = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (Object dn : object.getAttributeByName("memberOf").getValue()) {
@@ -253,10 +249,10 @@ public class UserCrudTestITCase extends UserTest {
 
         assertEquals(expected, actual);
         assertEquals(ids.getValue(), object.getUid().getUidValue());
-        assertEquals(util.getEntryDN(ids.getKey(),
+        assertEquals(UTIL.getEntryDN(ids.getKey(),
                 ObjectClass.ACCOUNT).toLowerCase(), object.getName().getNameValue().toLowerCase());
 
-        final Uid authUid = connector.authenticate(
+        final Uid authUid = CONNECTOR.authenticate(
                 ObjectClass.ACCOUNT, // object class
                 ids.getValue(), // uid
                 new GuardedString("Password123".toCharArray()), // password
@@ -264,22 +260,22 @@ public class UserCrudTestITCase extends UserTest {
 
         assertNotNull(authUid);
 
-        connector.delete(ObjectClass.ACCOUNT, uid, null);
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+        CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
     }
 
     @Test
     public void checkLdapGroups() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
         String baseContext = PROP.getProperty("baseContext");
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("20");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("20");
 
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids, false);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids, false);
 
         final Attribute ldapGroups = AttributeUtil.find("ldapGroups", attributes);
         attributes.remove(ldapGroups);
@@ -297,7 +293,7 @@ public class UserCrudTestITCase extends UserTest {
 
         attributes.add(AttributeBuilder.build("ldapGroups", groupsToBeAdded));
 
-        Uid uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+        Uid uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
@@ -306,7 +302,7 @@ public class UserCrudTestITCase extends UserTest {
         oob.setAttributesToGet("memberOf", "ldapGroups");
 
         // retrieve created object
-        ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         // check for memberOf attribute
         assertNotNull(object);
@@ -323,7 +319,7 @@ public class UserCrudTestITCase extends UserTest {
         List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
             AttributeBuilder.build("ldapGroups", "CN=Schema Admins,CN=Users," + baseContext) });
 
-        uid = connector.update(
+        uid = CONNECTOR.update(
                 ObjectClass.ACCOUNT,
                 uid,
                 new HashSet<>(attrToReplace),
@@ -332,7 +328,7 @@ public class UserCrudTestITCase extends UserTest {
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
-        object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         assertFalse(object.getAttributeByName("ldapGroups").getValue().contains(
                 "CN=Cert Publishers,CN=Users," + baseContext));
@@ -343,7 +339,7 @@ public class UserCrudTestITCase extends UserTest {
             "CN=Schema Admins,CN=Users," + baseContext,
             "CN=Cert Publishers,CN=Users," + baseContext) });
 
-        uid = connector.update(
+        uid = CONNECTOR.update(
                 ObjectClass.ACCOUNT,
                 uid,
                 new HashSet<>(attrToReplace),
@@ -352,25 +348,25 @@ public class UserCrudTestITCase extends UserTest {
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
-        object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         assertTrue(object.getAttributeByName("ldapGroups").getValue().contains(
                 "CN=Cert Publishers,CN=Users," + baseContext));
         assertTrue(object.getAttributeByName("ldapGroups").getValue().contains(
                 "CN=Schema Admins,CN=Users," + baseContext));
 
-        connector.delete(ObjectClass.ACCOUNT, uid, null);
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+        CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
     }
 
     @Test
     public void update() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("3");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("3");
 
-        Uid authUid = connector.authenticate(
+        Uid authUid = CONNECTOR.authenticate(
                 ObjectClass.ACCOUNT, // object class
                 ids.getValue(), // uid
                 new GuardedString("Password123".toCharArray()), // password
@@ -379,7 +375,7 @@ public class UserCrudTestITCase extends UserTest {
         assertNotNull(authUid);
 
         try {
-            connector.authenticate(
+            CONNECTOR.authenticate(
                     ObjectClass.ACCOUNT, // object class
                     ids.getValue(), // uid
                     new GuardedString("Password321".toCharArray()), // password
@@ -394,7 +390,7 @@ public class UserCrudTestITCase extends UserTest {
             AttributeBuilder.buildPassword(
             new GuardedString("Password321".toCharArray())) });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.ACCOUNT,
                 new Uid(ids.getValue()),
                 new HashSet<>(attrToReplace),
@@ -407,7 +403,7 @@ public class UserCrudTestITCase extends UserTest {
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
         oob.setAttributesToGet("givenName");
 
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         assertNotNull(object);
         assertNotNull(object.getAttributes());
@@ -415,11 +411,11 @@ public class UserCrudTestITCase extends UserTest {
         assertEquals(3, object.getAttributes().size());
         assertNotNull(object.getAttributeByName("givenName"));
         assertEquals(
-                Collections.singletonList("gnupdate"),
+                List.of("gnupdate"),
                 object.getAttributeByName("givenName").getValue());
 
         try {
-            connector.authenticate(
+            CONNECTOR.authenticate(
                     ObjectClass.ACCOUNT, // object class
                     ids.getValue(), // uid
                     new GuardedString("Password123".toCharArray()), // password
@@ -429,7 +425,7 @@ public class UserCrudTestITCase extends UserTest {
             // ignore
         }
 
-        authUid = connector.authenticate(
+        authUid = CONNECTOR.authenticate(
                 ObjectClass.ACCOUNT, // object class
                 ids.getValue(), // uid
                 new GuardedString("Password321".toCharArray()), // password
@@ -442,14 +438,14 @@ public class UserCrudTestITCase extends UserTest {
         // --------------------------
         attrToReplace = Arrays.asList(new Attribute[] { AttributeBuilder.build("pwdLastSet", true) });
 
-        connector.update(
+        CONNECTOR.update(
                 ObjectClass.ACCOUNT,
                 new Uid(ids.getValue()),
                 new HashSet<>(attrToReplace),
                 null);
 
         try {
-            connector.authenticate(
+            CONNECTOR.authenticate(
                     ObjectClass.ACCOUNT, // object class
                     ids.getValue(), // uid
                     new GuardedString("Password123".toCharArray()), // password
@@ -459,16 +455,20 @@ public class UserCrudTestITCase extends UserTest {
             // ignore
         }
         // --------------------------
+
+        // restore initial password
+        CONNECTOR.update(ObjectClass.ACCOUNT, new Uid(ids.getValue()),
+                Set.of(AttributeBuilder.buildPassword(new GuardedString("Password123".toCharArray()))), null);
     }
 
     @Test
     public void updateDeltaNoValuePresent() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("3");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("3");
 
-        Uid authUid = connector.authenticate(
+        Uid authUid = CONNECTOR.authenticate(
                 ObjectClass.ACCOUNT, // object class
                 ids.getValue(), // uid
                 new GuardedString("Password123".toCharArray()), // password
@@ -477,7 +477,7 @@ public class UserCrudTestITCase extends UserTest {
         assertNotNull(authUid);
 
         try {
-            connector.authenticate(
+            CONNECTOR.authenticate(
                     ObjectClass.ACCOUNT, // object class
                     ids.getValue(), // uid
                     new GuardedString("Password321".toCharArray()), // password
@@ -490,11 +490,11 @@ public class UserCrudTestITCase extends UserTest {
         // updateDelta with values to add and to remove
         AttributeDelta delta = AttributeDeltaBuilder.build(
                 "givenName", "gnupdate");
-        connector.updateDelta(ObjectClass.ACCOUNT, new Uid(ids.getValue()), Collections.singleton(delta), null);
+        CONNECTOR.updateDelta(ObjectClass.ACCOUNT, new Uid(ids.getValue()), Set.of(delta), null);
 
         OperationOptions options = new OperationOptionsBuilder().setAttributesToGet("givenName").build();
 
-        ConnectorObject obj = connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), options);
+        ConnectorObject obj = CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), options);
         Attribute givenName = obj.getAttributeByName("givenName");
         assertNotNull(obj);
         assertEquals(ids.getValue(), obj.getUid().getUidValue());
@@ -505,15 +505,15 @@ public class UserCrudTestITCase extends UserTest {
     @Test
     public void updateDelta() {
         // 1. take user and set attribute
-        final Map.Entry<String, String> ids = util.getEntryIDs("3");
-        connector.update(
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("3");
+        CONNECTOR.update(
                 ObjectClass.ACCOUNT,
                 new Uid(ids.getValue()),
-                Collections.singleton(AttributeBuilder.build("telephoneNumber", NUMBER1)),
+                Set.of(AttributeBuilder.build("telephoneNumber", NUMBER1)),
                 null);
 
         OperationOptions options = new OperationOptionsBuilder().setAttributesToGet("telephoneNumber").build();
-        ConnectorObject bugs = connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), options);
+        ConnectorObject bugs = CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), options);
         Attribute telephoneAttr = bugs.getAttributeByName("telephoneNumber");
         List<Object> numberAttr = telephoneAttr.getValue();
         assertEquals(1, numberAttr.size());
@@ -521,20 +521,20 @@ public class UserCrudTestITCase extends UserTest {
 
         // 2. updateDelta with values to add and to remove
         AttributeDelta delta = AttributeDeltaBuilder.build(
-                "telephoneNumber", Collections.singletonList(NUMBER2), Collections.singletonList(NUMBER1));
-        connector.updateDelta(ObjectClass.ACCOUNT, new Uid(ids.getValue()), Collections.singleton(delta), null);
+                "telephoneNumber", List.of(NUMBER2), List.of(NUMBER1));
+        CONNECTOR.updateDelta(ObjectClass.ACCOUNT, new Uid(ids.getValue()), Set.of(delta), null);
 
-        bugs = connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), options);
+        bugs = CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), options);
         numberAttr = bugs.getAttributeByName("telephoneNumber").getValue();
         assertEquals(1, numberAttr.size());
         assertEquals(NUMBER2, numberAttr.get(0));
 
         // 3. updateDelta with values to add
         delta = AttributeDeltaBuilder.build(
-                "telephoneNumber", Collections.singletonList(NUMBER1), Collections.emptyList());
-        connector.updateDelta(ObjectClass.ACCOUNT, new Uid(ids.getValue()), Collections.singleton(delta), null);
+                "telephoneNumber", List.of(NUMBER1), List.of());
+        CONNECTOR.updateDelta(ObjectClass.ACCOUNT, new Uid(ids.getValue()), Set.of(delta), null);
 
-        bugs = connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), options);
+        bugs = CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), options);
         numberAttr = bugs.getAttributeByName("telephoneNumber").getValue();
         assertEquals(2, numberAttr.size());
         assertTrue(numberAttr.contains(NUMBER1));
@@ -543,43 +543,47 @@ public class UserCrudTestITCase extends UserTest {
         // 4. updateDelta with values to replace
         delta = AttributeDeltaBuilder.build("telephoneNumber", CollectionUtil.newList(NUMBER1, NUMBER3));
         GuardedString newPwd = new GuardedString("NuovaPassword123!".toCharArray());
-        connector.updateDelta(
+        CONNECTOR.updateDelta(
                 ObjectClass.ACCOUNT,
                 new Uid(ids.getValue()),
                 CollectionUtil.newSet(delta, AttributeDeltaBuilder.buildPassword(newPwd)),
                 null);
 
-        bugs = connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), options);
+        bugs = CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), options);
         numberAttr = bugs.getAttributeByName("telephoneNumber").getValue();
         assertEquals(2, numberAttr.size());
         assertTrue(numberAttr.contains(NUMBER1));
         assertTrue(numberAttr.contains(NUMBER3));
 
-        assertDoesNotThrow(() -> connector.authenticate(ObjectClass.ACCOUNT, ids.getValue(), newPwd, null));
-        connector.removeAttributeValues(ObjectClass.ACCOUNT,
-                new Uid(ids.getValue()), Collections.singleton(telephoneAttr), null);
+        assertDoesNotThrow(() -> CONNECTOR.authenticate(ObjectClass.ACCOUNT, ids.getValue(), newPwd, null));
+        CONNECTOR.removeAttributeValues(ObjectClass.ACCOUNT,
+                new Uid(ids.getValue()), Set.of(telephoneAttr), null);
+
+        // restore initial password
+        CONNECTOR.update(ObjectClass.ACCOUNT, new Uid(ids.getValue()),
+                Set.of(AttributeBuilder.buildPassword(new GuardedString("Password123".toCharArray()))), null);
     }
 
     @Test
     public void rename() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("5");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("5");
 
-        final String DN = "cn=" + ids.getKey() + ",cn=Computers," + BASE_CONTEXT;
+        final String dn = "cn=" + ids.getKey() + ",cn=Computers," + BASE_CONTEXT;
 
         final List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
-            AttributeBuilder.build(Name.NAME, DN),
+            AttributeBuilder.build(Name.NAME, dn),
             AttributeBuilder.buildPassword(new GuardedString("Password321".toCharArray())) });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.ACCOUNT, new Uid(ids.getValue()), new HashSet<>(attrToReplace), null);
 
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
-        uid = connector.authenticate(
+        uid = CONNECTOR.authenticate(
                 ObjectClass.ACCOUNT, ids.getValue(), new GuardedString("Password321".toCharArray()), null);
         assertNotNull(uid);
 
@@ -587,19 +591,19 @@ public class UserCrudTestITCase extends UserTest {
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
         oob.setAttributesToGet("memberOf");
 
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         // Returned attributes: memberOf, NAME and UID
         assertEquals(3, object.getAttributes().size());
         assertNotNull(object.getAttributeByName("memberOf"));
-        assertTrue(DN.equalsIgnoreCase(object.getName().getNameValue()));
+        assertTrue(dn.equalsIgnoreCase(object.getName().getNameValue()));
 
         final Set<String> expected = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        expected.addAll(Arrays.asList(conf.getMemberships()));
+        expected.addAll(Arrays.asList(CONF.getMemberships()));
 
         final Set<String> actual = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        for (Object dn : object.getAttributeByName("memberOf").getValue()) {
-            actual.add(dn.toString());
+        for (Object memberOfDn : object.getAttributeByName("memberOf").getValue()) {
+            actual.add(memberOfDn.toString());
         }
 
         assertEquals(expected, actual);
@@ -607,22 +611,22 @@ public class UserCrudTestITCase extends UserTest {
 
     @Test
     public void noRenameWithTheSameCN() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("6");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("6");
 
         final List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
             AttributeBuilder.build(Name.NAME, ids.getKey()),
             AttributeBuilder.buildPassword(new GuardedString("Password321".toCharArray())) });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.ACCOUNT, new Uid(ids.getValue()), new HashSet<>(attrToReplace), null);
 
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
-        uid = connector.authenticate(
+        uid = CONNECTOR.authenticate(
                 ObjectClass.ACCOUNT, ids.getValue(), new GuardedString("Password321".toCharArray()), null);
         assertNotNull(uid);
 
@@ -630,17 +634,17 @@ public class UserCrudTestITCase extends UserTest {
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
         oob.setAttributesToGet("memberOf");
 
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         // Returned attributes: memberOf, NAME and UID
         assertEquals(3, object.getAttributes().size());
         assertNotNull(object.getAttributeByName("memberOf"));
 
         assertTrue(
-                util.getEntryDN(ids.getKey(), ObjectClass.ACCOUNT).equalsIgnoreCase(object.getName().getNameValue()));
+                UTIL.getEntryDN(ids.getKey(), ObjectClass.ACCOUNT).equalsIgnoreCase(object.getName().getNameValue()));
 
         final Set<String> expected = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        expected.addAll(Arrays.asList(conf.getMemberships()));
+        expected.addAll(Arrays.asList(CONF.getMemberships()));
 
         final Set<String> actual = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (Object dn : object.getAttributeByName("memberOf").getValue()) {
@@ -652,22 +656,22 @@ public class UserCrudTestITCase extends UserTest {
 
     @Test
     public void noRenameWithTheSameDN() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("6");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("6");
 
         final List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
-            AttributeBuilder.build(Name.NAME, util.getEntryDN(ids.getKey(), ObjectClass.ACCOUNT)),
+            AttributeBuilder.build(Name.NAME, UTIL.getEntryDN(ids.getKey(), ObjectClass.ACCOUNT)),
             AttributeBuilder.buildPassword(new GuardedString("Password321".toCharArray())) });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.ACCOUNT, new Uid(ids.getValue()), new HashSet<>(attrToReplace), null);
 
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
-        uid = connector.authenticate(
+        uid = CONNECTOR.authenticate(
                 ObjectClass.ACCOUNT, ids.getValue(), new GuardedString("Password321".toCharArray()), null);
         assertNotNull(uid);
 
@@ -675,17 +679,17 @@ public class UserCrudTestITCase extends UserTest {
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
         oob.setAttributesToGet("memberOf");
 
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         // Returned attributes: memberOf, NAME and UID
         assertEquals(3, object.getAttributes().size());
         assertNotNull(object.getAttributeByName("memberOf"));
 
         assertTrue(
-                util.getEntryDN(ids.getKey(), ObjectClass.ACCOUNT).equalsIgnoreCase(object.getName().getNameValue()));
+                UTIL.getEntryDN(ids.getKey(), ObjectClass.ACCOUNT).equalsIgnoreCase(object.getName().getNameValue()));
 
         final Set<String> expected = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        expected.addAll(Arrays.asList(conf.getMemberships()));
+        expected.addAll(Arrays.asList(CONF.getMemberships()));
 
         final Set<String> actual = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (Object dn : object.getAttributeByName("memberOf").getValue()) {
@@ -697,15 +701,15 @@ public class UserCrudTestITCase extends UserTest {
 
     @Test
     public void renameWithoutDN() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("5");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("5");
 
         final List<Attribute> attrToReplace = Arrays.asList(new Attribute[] { AttributeBuilder.build("cn", ids.getKey()
             + "_new") });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.ACCOUNT, new Uid(ids.getValue()), new HashSet<>(attrToReplace), null);
 
         assertNotNull(uid);
@@ -715,7 +719,7 @@ public class UserCrudTestITCase extends UserTest {
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
         oob.setAttributesToGet("cn");
 
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         // Returned attributes: cn, NAME and UID
         assertEquals(3, object.getAttributes().size());
@@ -726,12 +730,12 @@ public class UserCrudTestITCase extends UserTest {
     @Test
     public void disable() {
 
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("4");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("4");
 
-        Uid authUid = connector.authenticate(
+        Uid authUid = CONNECTOR.authenticate(
                 ObjectClass.ACCOUNT, // object class
                 ids.getValue(), // uid
                 new GuardedString("Password123".toCharArray()), // password
@@ -741,7 +745,7 @@ public class UserCrudTestITCase extends UserTest {
 
         List<Attribute> attrToReplace = Arrays.asList(new Attribute[] { AttributeBuilder.buildEnabled(false) });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.ACCOUNT,
                 new Uid(ids.getValue()),
                 new HashSet<>(attrToReplace),
@@ -751,7 +755,7 @@ public class UserCrudTestITCase extends UserTest {
         assertEquals(ids.getValue(), uid.getUidValue());
 
         try {
-            connector.authenticate(
+            CONNECTOR.authenticate(
                     ObjectClass.ACCOUNT, // object class
                     ids.getValue(), // uid
                     new GuardedString("Password123".toCharArray()), // password
@@ -763,7 +767,7 @@ public class UserCrudTestITCase extends UserTest {
 
         attrToReplace = Arrays.asList(new Attribute[] { AttributeBuilder.buildEnabled(true) });
 
-        uid = connector.update(
+        uid = CONNECTOR.update(
                 ObjectClass.ACCOUNT,
                 new Uid(ids.getValue()),
                 new HashSet<>(attrToReplace),
@@ -772,7 +776,7 @@ public class UserCrudTestITCase extends UserTest {
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
-        authUid = connector.authenticate(
+        authUid = CONNECTOR.authenticate(
                 ObjectClass.ACCOUNT, // object class
                 ids.getValue(), // uid
                 new GuardedString("Password123".toCharArray()), // password
@@ -783,23 +787,23 @@ public class UserCrudTestITCase extends UserTest {
 
     @Test
     public void issueAD22() {
-        final Map.Entry<String, String> ids = util.getEntryIDs("AD22");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("AD22");
 
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
         int uacValue = 0x0200;
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids);
         attributes.add(AttributeBuilder.build(
-                "userAccountControl", Collections.singletonList(String.valueOf(uacValue))));
+                "userAccountControl", List.of(String.valueOf(uacValue))));
 
         final OperationOptions options = new OperationOptionsBuilder().setAttributesToGet("userAccountControl").build();
 
-        final Uid uid = connector.create(ObjectClass.ACCOUNT, attributes, options);
+        final Uid uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, options);
         assertEquals(ids.getValue(), uid.getUidValue());
 
         try {
-            ConnectorObject connectorObject = connector.getObject(ObjectClass.ACCOUNT, uid, options);
+            ConnectorObject connectorObject = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, options);
             assertEquals(String.valueOf(uacValue),
                     connectorObject.getAttributeByName("userAccountControl").getValue().get(0));
 
@@ -807,18 +811,18 @@ public class UserCrudTestITCase extends UserTest {
             final List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
                 AttributeBuilder.build("userAccountControl", String.valueOf(uacValue)) });
 
-            connector.update(
+            CONNECTOR.update(
                     ObjectClass.ACCOUNT,
                     new Uid(ids.getValue()),
                     new HashSet<>(attrToReplace),
                     options);
 
-            connectorObject = connector.getObject(ObjectClass.ACCOUNT, uid, options);
+            connectorObject = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, options);
             assertEquals(String.valueOf(uacValue),
                     connectorObject.getAttributeByName("userAccountControl").getValue().get(0));
         } finally {
-            connector.delete(ObjectClass.ACCOUNT, uid, null);
-            assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+            CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+            assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
         }
     }
 
@@ -829,13 +833,10 @@ public class UserCrudTestITCase extends UserTest {
 
         final ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
         final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, newconf);
-        // TODO: remove the line below when using ConnId >= 1.4.0.1
-        ((APIConfigurationImpl) impl).
-                setConfigurationProperties(JavaClassProperties.createConfigurationProperties(newconf));
 
         final ConnectorFacade newConnector = factory.newInstance(impl);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("AD24");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("AD24");
 
         assertNull(newConnector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
@@ -858,22 +859,22 @@ public class UserCrudTestITCase extends UserTest {
 
     @Test
     public void issueAD25() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
         // Ask just for cn, uid and sAMAccountName
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
         oob.setAttributesToGet("cn", "uid", "sAMAccountName");
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("6");
-        ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), oob.build());
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("6");
+        ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), oob.build());
         assertEquals(ids.getValue(), object.getUid().getUidValue());
 
         List<Attribute> attrToReplace = Arrays.asList(new Attribute[] { AttributeBuilder.build(Uid.NAME, ids.getValue()
             + "_new") });
 
         try {
-            connector.update(
+            CONNECTOR.update(
                     ObjectClass.ACCOUNT, new Uid(ids.getValue()), new HashSet<>(attrToReplace), null);
             fail();
         } catch (org.identityconnectors.framework.common.exceptions.InvalidAttributeValueException e) {
@@ -881,18 +882,18 @@ public class UserCrudTestITCase extends UserTest {
         }
 
         attrToReplace = Arrays.asList(new Attribute[] {
-            AttributeBuilder.build(conf.getUidAttribute(), ids.getValue() + "_new") });
+            AttributeBuilder.build(CONF.getUidAttribute(), ids.getValue() + "_new") });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.ACCOUNT, new Uid(ids.getValue()), new HashSet<>(attrToReplace), null);
 
         assertEquals(ids.getValue() + "_new", uid.getUidValue());
 
         // restore ....
         attrToReplace = Arrays.asList(new Attribute[] {
-            AttributeBuilder.build(conf.getUidAttribute(), ids.getValue()) });
+            AttributeBuilder.build(CONF.getUidAttribute(), ids.getValue()) });
 
-        uid = connector.update(ObjectClass.ACCOUNT, uid, new HashSet<>(attrToReplace), null);
+        uid = CONNECTOR.update(ObjectClass.ACCOUNT, uid, new HashSet<>(attrToReplace), null);
 
         assertEquals(ids.getValue(), uid.getUidValue());
     }
@@ -906,9 +907,6 @@ public class UserCrudTestITCase extends UserTest {
 
         final ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
         final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, newconf);
-        // TODO: remove the line below when using ConnId >= 1.4.0.1
-        ((APIConfigurationImpl) impl).
-                setConfigurationProperties(JavaClassProperties.createConfigurationProperties(newconf));
 
         final ConnectorFacade newConnector = factory.newInstance(impl);
 
@@ -929,7 +927,7 @@ public class UserCrudTestITCase extends UserTest {
 
         if (ldapGroups != null && ldapGroups.getValue() != null) {
             groupsToBeAdded.add(
-                    util.getEntryDN(util.getEntryIDs("InFilter", ObjectClass.GROUP).getKey(), ObjectClass.GROUP));
+                    UTIL.getEntryDN(UTIL.getEntryIDs("InFilter", ObjectClass.GROUP).getKey(), ObjectClass.GROUP));
         }
 
         attributes.add(AttributeBuilder.build("ldapGroups", groupsToBeAdded));
@@ -955,7 +953,7 @@ public class UserCrudTestITCase extends UserTest {
             List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
                 AttributeBuilder.build(
                 "ldapGroups",
-                String.format("CN=%s,CN=Builtin,%s", groupIDs.getKey(), BASE_CONTEXT)) });
+                "CN=%s,CN=Builtin,%s".formatted(groupIDs.getKey(), BASE_CONTEXT)) });
 
             newConnector.update(
                     ObjectClass.ACCOUNT,
@@ -969,7 +967,7 @@ public class UserCrudTestITCase extends UserTest {
             final ConnectorObject object = newConnector.getObject(ObjectClass.ACCOUNT, userUID, oob.build());
 
             assertTrue(object.getAttributeByName("memberOf").getValue().contains(
-                    String.format("CN=%s,CN=Builtin,%s", groupIDs.getKey(), BASE_CONTEXT)));
+                    "CN=%s,CN=Builtin,%s".formatted(groupIDs.getKey(), BASE_CONTEXT)));
         } finally {
             if (userUID != null) {
                 newConnector.delete(ObjectClass.ACCOUNT, userUID, null);
@@ -989,13 +987,10 @@ public class UserCrudTestITCase extends UserTest {
 
         final ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
         final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, newconf);
-        // TODO: remove the line below when using ConnId >= 1.4.0.1
-        ((APIConfigurationImpl) impl).
-                setConfigurationProperties(JavaClassProperties.createConfigurationProperties(newconf));
 
         final ConnectorFacade newConnector = factory.newInstance(impl);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("9");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("9");
 
         Uid authUid = newConnector.authenticate(
                 ObjectClass.ACCOUNT, // object class
@@ -1015,7 +1010,7 @@ public class UserCrudTestITCase extends UserTest {
 
         // 1. create should be denied
         try {
-            newConnector.create(ObjectClass.ACCOUNT, util.getSimpleProfile(util.getEntryIDs("100")), null);
+            newConnector.create(ObjectClass.ACCOUNT, UTIL.getSimpleProfile(UTIL.getEntryIDs("100")), null);
             fail();
         } catch (Exception e) {
             // ignore
@@ -1083,8 +1078,8 @@ public class UserCrudTestITCase extends UserTest {
 
     @Test
     public void issueAD23() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
         // create results handler
         final List<ConnectorObject> results = new ArrayList<>();
@@ -1097,32 +1092,32 @@ public class UserCrudTestITCase extends UserTest {
         // -----------------------------------------------------
         // Create Cannot Change Password
         // -----------------------------------------------------
-        final Map.Entry<String, String> ids = util.getEntryIDs("AD23");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("AD23");
 
-        // create filter 
+        // create filter
         final Filter filter = FilterBuilder.equalTo(AttributeBuilder.build("sAMAccountName", ids.getValue()));
 
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
-        Set<Attribute> attributes = util.getSimpleProfile(ids);
+        Set<Attribute> attributes = UTIL.getSimpleProfile(ids);
         attributes.add(AttributeBuilder.build(ADConfiguration.UCCP_FLAG, true));
 
-        Uid uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+        Uid uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
         assertNotNull(uid);
         try {
             assertEquals(ids.getValue(), uid.getUidValue());
 
-            connector.search(ObjectClass.ACCOUNT, filter, handler, oob.build());
+            CONNECTOR.search(ObjectClass.ACCOUNT, filter, handler, oob.build());
 
             assertEquals(1, results.size());
-            assertEquals(Collections.singletonList(ids.getValue()),
+            assertEquals(List.of(ids.getValue()),
                     results.get(0).getAttributeByName("sAMAccountName").getValue());
 
             // AD-23 check read
             assertTrue(Boolean.class.cast(
                     results.get(0).getAttributeByName(ADConfiguration.UCCP_FLAG).getValue().get(0)));
         } finally {
-            connector.delete(ObjectClass.ACCOUNT, uid, null);
+            CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
         }
         // -----------------------------------------------------
 
@@ -1131,22 +1126,22 @@ public class UserCrudTestITCase extends UserTest {
         // -----------------------------------------------------
         // Create Can Change Password
         // -----------------------------------------------------
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
-        attributes = util.getSimpleProfile(ids);
+        attributes = UTIL.getSimpleProfile(ids);
         attributes.add(AttributeBuilder.build(ADConfiguration.UCCP_FLAG, false));
 
-        uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+        uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
         assertNotNull(uid);
         // -----------------------------------------------------
 
         try {
             assertEquals(ids.getValue(), uid.getUidValue());
 
-            connector.search(ObjectClass.ACCOUNT, filter, handler, oob.build());
+            CONNECTOR.search(ObjectClass.ACCOUNT, filter, handler, oob.build());
 
             assertEquals(1, results.size());
-            assertEquals(Collections.singletonList(ids.getValue()),
+            assertEquals(List.of(ids.getValue()),
                     results.get(0).getAttributeByName("sAMAccountName").getValue());
 
             // AD-23 check read
@@ -1159,7 +1154,7 @@ public class UserCrudTestITCase extends UserTest {
             List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
                 AttributeBuilder.build(ADConfiguration.UCCP_FLAG, true) });
 
-            uid = connector.update(
+            uid = CONNECTOR.update(
                     ObjectClass.ACCOUNT,
                     new Uid(ids.getValue()),
                     new HashSet<>(attrToReplace),
@@ -1168,9 +1163,9 @@ public class UserCrudTestITCase extends UserTest {
             assertNotNull(uid);
             assertEquals(ids.getValue(), uid.getUidValue());
 
-            ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
-            assertEquals(Collections.singletonList(ids.getValue()), object.getAttributeByName("sAMAccountName").
+            assertEquals(List.of(ids.getValue()), object.getAttributeByName("sAMAccountName").
                     getValue());
 
             // AD-23 check read
@@ -1178,7 +1173,7 @@ public class UserCrudTestITCase extends UserTest {
             attrToReplace = Arrays.asList(new Attribute[] {
                 AttributeBuilder.build(ADConfiguration.UCCP_FLAG, false) });
 
-            uid = connector.update(
+            uid = CONNECTOR.update(
                     ObjectClass.ACCOUNT,
                     new Uid(ids.getValue()),
                     new HashSet<>(attrToReplace),
@@ -1187,16 +1182,16 @@ public class UserCrudTestITCase extends UserTest {
             assertNotNull(uid);
             assertEquals(ids.getValue(), uid.getUidValue());
 
-            object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
-            assertEquals(Collections.singletonList(ids.getValue()), object.getAttributeByName("sAMAccountName").
+            assertEquals(List.of(ids.getValue()), object.getAttributeByName("sAMAccountName").
                     getValue());
 
             // AD-23 check read
             assertFalse(Boolean.class.cast(object.getAttributeByName(ADConfiguration.UCCP_FLAG).getValue().get(0)));
             // -----------------------------------------------------
         } finally {
-            connector.delete(ObjectClass.ACCOUNT, uid, null);
+            CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
         }
     }
 
@@ -1207,9 +1202,6 @@ public class UserCrudTestITCase extends UserTest {
 
         final ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
         final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, newconf);
-        // TODO: remove the line below when using ConnId >= 1.4.0.1
-        ((APIConfigurationImpl) impl).
-                setConfigurationProperties(JavaClassProperties.createConfigurationProperties(newconf));
 
         final ConnectorFacade newConnector = factory.newInstance(impl);
 
@@ -1226,18 +1218,18 @@ public class UserCrudTestITCase extends UserTest {
         final Set<Attribute> attributes = new HashSet<>();
 
         attributes.add(new Name(null));
-        attributes.add(AttributeBuilder.build("cn", Collections.singletonList(cn)));
+        attributes.add(AttributeBuilder.build("cn", List.of(cn)));
 
         attributes.add(AttributeBuilder.buildEnabled(true));
 
-        if (conf.isSsl()) {
+        if (CONF.isSsl()) {
             attributes.add(AttributeBuilder.buildPassword("Password123".toCharArray()));
         }
 
-        attributes.add(AttributeBuilder.build("sAMAccountName", Collections.singletonList(sAMAccountName)));
-        attributes.add(AttributeBuilder.build("sn", Collections.singletonList("sntest")));
-        attributes.add(AttributeBuilder.build("givenName", Collections.singletonList("gntest")));
-        attributes.add(AttributeBuilder.build("displayName", Collections.singletonList("dntest")));
+        attributes.add(AttributeBuilder.build("sAMAccountName", List.of(sAMAccountName)));
+        attributes.add(AttributeBuilder.build("sn", List.of("sntest")));
+        attributes.add(AttributeBuilder.build("givenName", List.of("gntest")));
+        attributes.add(AttributeBuilder.build("displayName", List.of("dntest")));
 
         Uid uid = newConnector.create(ObjectClass.ACCOUNT, attributes, null);
         assertNotNull(uid);
@@ -1262,7 +1254,7 @@ public class UserCrudTestITCase extends UserTest {
             newConnector.search(ObjectClass.ACCOUNT, filter, handler, oob.build());
 
             assertEquals(1, results.size());
-            assertEquals(Collections.singletonList(sAMAccountName),
+            assertEquals(List.of(sAMAccountName),
                     results.get(0).getAttributeByName("sAMAccountName").getValue());
             assertEquals(objectguid.getValue(), results.get(0).getUid().getValue());
 
@@ -1289,9 +1281,9 @@ public class UserCrudTestITCase extends UserTest {
             assertNotNull(object);
             assertNotNull(object.getAttributes());
             assertNotNull(object.getAttributeByName("givenName"));
-            assertEquals(Collections.singletonList("gnupdate"), object.getAttributeByName("givenName").getValue());
+            assertEquals(List.of("gnupdate"), object.getAttributeByName("givenName").getValue());
             assertNotNull(object.getAttributeByName("sn"));
-            assertEquals(Collections.singletonList("snupdate"), object.getAttributeByName("sn").getValue());
+            assertEquals(List.of("snupdate"), object.getAttributeByName("sn").getValue());
         } finally {
             newConnector.delete(ObjectClass.ACCOUNT, uid, null);
         }
@@ -1308,9 +1300,6 @@ public class UserCrudTestITCase extends UserTest {
 
         final ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
         final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, newconf);
-        // TODO: remove the line below when using ConnId >= 1.4.0.1
-        ((APIConfigurationImpl) impl).
-                setConfigurationProperties(JavaClassProperties.createConfigurationProperties(newconf));
 
         final ConnectorFacade newConnector = factory.newInstance(impl);
 
@@ -1363,18 +1352,18 @@ public class UserCrudTestITCase extends UserTest {
             final Set<Attribute> attributes = new HashSet<>();
 
             attributes.add(new Name(null));
-            attributes.add(AttributeBuilder.build("cn", Collections.singletonList(cn)));
+            attributes.add(AttributeBuilder.build("cn", List.of(cn)));
 
             attributes.add(AttributeBuilder.buildEnabled(true));
 
-            if (conf.isSsl()) {
+            if (CONF.isSsl()) {
                 attributes.add(AttributeBuilder.buildPassword("Password123".toCharArray()));
             }
 
-            attributes.add(AttributeBuilder.build("sAMAccountName", Collections.singletonList(sAMAccountName)));
-            attributes.add(AttributeBuilder.build("sn", Collections.singletonList("sntest")));
-            attributes.add(AttributeBuilder.build("givenName", Collections.singletonList("gntest")));
-            attributes.add(AttributeBuilder.build("displayName", Collections.singletonList("dntest")));
+            attributes.add(AttributeBuilder.build("sAMAccountName", List.of(sAMAccountName)));
+            attributes.add(AttributeBuilder.build("sn", List.of("sntest")));
+            attributes.add(AttributeBuilder.build("givenName", List.of("gntest")));
+            attributes.add(AttributeBuilder.build("displayName", List.of("dntest")));
             attributes.add(AttributeBuilder.build("ldapGroups",
                     "CN=test1grp,ou=test1," + BASE_CONTEXT,
                     "CN=test2grp,ou=test2," + BASE_CONTEXT,
@@ -1422,19 +1411,19 @@ public class UserCrudTestITCase extends UserTest {
 
     @Test
     public void workWithPrimaryGroupID() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
         final String baseContext = PROP.getProperty("baseContext");
 
         final String before = "testBeforeGroup43";
         final String after = "testAfterGroup43";
-        final String rootSuffix = String.format("CN=Users,%s", baseContext);
-        final String beforeDN = String.format("CN=%s,%s", before, rootSuffix);
-        final String afterDN = String.format("CN=%s,%s", after, rootSuffix);
+        final String rootSuffix = "CN=Users,%s".formatted(baseContext);
+        final String beforeDN = "CN=%s,%s".formatted(before, rootSuffix);
+        final String afterDN = "CN=%s,%s".formatted(after, rootSuffix);
 
         // create groups ....
-        final ADConnection connection = new ADConnection(conf);
+        final ADConnection connection = new ADConnection(CONF);
         final LdapContext ctx = connection.getInitialContext();
 
         try {
@@ -1457,11 +1446,11 @@ public class UserCrudTestITCase extends UserTest {
             fail();
         }
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("43");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("43");
 
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids, false);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids, false);
 
         final Attribute ldapGroups = AttributeUtil.find("ldapGroups", attributes);
         attributes.remove(ldapGroups);
@@ -1482,7 +1471,7 @@ public class UserCrudTestITCase extends UserTest {
         // specify primary group
         attributes.add(AttributeBuilder.build(ADConfiguration.PRIMARY_GROUP_DN_NAME, beforeDN));
 
-        Uid uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+        Uid uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
@@ -1495,7 +1484,7 @@ public class UserCrudTestITCase extends UserTest {
                     ADConfiguration.PRIMARY_GROUP_DN_NAME);
 
             // retrieve created object
-            ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
             // check for memberOf attribute
             assertNotNull(object);
@@ -1515,7 +1504,7 @@ public class UserCrudTestITCase extends UserTest {
             List<Attribute> attrToReplace = Arrays.asList(new Attribute[] { AttributeBuilder.build(
                 ADConfiguration.PRIMARY_GROUP_DN_NAME, afterDN) });
 
-            uid = connector.update(
+            uid = CONNECTOR.update(
                     ObjectClass.ACCOUNT,
                     uid,
                     new HashSet<>(attrToReplace),
@@ -1524,7 +1513,7 @@ public class UserCrudTestITCase extends UserTest {
             assertNotNull(uid);
             assertEquals(ids.getValue(), uid.getUidValue());
 
-            object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
             assertTrue(object.getAttributeByName(LdapConstants.LDAP_GROUPS_NAME).getValue().contains(beforeDN));
             assertTrue(object.getAttributeByName(LdapConstants.LDAP_GROUPS_NAME).getValue().contains(afterDN));
@@ -1532,8 +1521,8 @@ public class UserCrudTestITCase extends UserTest {
             assertNotEquals(primaryGroupId, object.getAttributeByName(ADConnector.PRIMARYGROUPID));
             assertEquals(afterDN, object.getAttributeByName(ADConfiguration.PRIMARY_GROUP_DN_NAME).getValue().get(0));
         } finally {
-            connector.delete(ObjectClass.ACCOUNT, uid, null);
-            assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+            CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+            assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
 
             try {
                 ctx.destroySubcontext(beforeDN);
@@ -1549,8 +1538,8 @@ public class UserCrudTestITCase extends UserTest {
 
     @Test
     public void conservativeMembershipPolicy() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
         final ADConfiguration newconf = getSimpleConf(PROP);
         newconf.setMembershipConservativePolicy(true);
@@ -1560,13 +1549,13 @@ public class UserCrudTestITCase extends UserTest {
         final String first = "testFirstGroup44";
         final String second = "testSecondGroup44";
         final String third = "testThirdGroup44";
-        final String rootSuffix = String.format("CN=Users,%s", baseContext);
-        final String firstDN = String.format("CN=%s,%s", first, rootSuffix);
-        final String secondDN = String.format("CN=%s,%s", second, rootSuffix);
-        final String thirdDN = String.format("CN=%s,%s", third, rootSuffix);
+        final String rootSuffix = "CN=Users,%s".formatted(baseContext);
+        final String firstDN = "CN=%s,%s".formatted(first, rootSuffix);
+        final String secondDN = "CN=%s,%s".formatted(second, rootSuffix);
+        final String thirdDN = "CN=%s,%s".formatted(third, rootSuffix);
 
         // create groups ....
-        final ADConnection connection = new ADConnection(conf);
+        final ADConnection connection = new ADConnection(CONF);
         final LdapContext ctx = connection.getInitialContext();
 
         try {
@@ -1595,11 +1584,11 @@ public class UserCrudTestITCase extends UserTest {
             fail();
         }
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("44");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("44");
 
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids, false);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids, false);
 
         Attribute ldapGroups = AttributeUtil.find("ldapGroups", attributes);
         attributes.remove(ldapGroups);
@@ -1620,7 +1609,7 @@ public class UserCrudTestITCase extends UserTest {
         // specify primary group
         attributes.add(AttributeBuilder.build(ADConfiguration.PRIMARY_GROUP_DN_NAME, firstDN));
 
-        Uid uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+        Uid uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
@@ -1633,7 +1622,7 @@ public class UserCrudTestITCase extends UserTest {
                     ADConfiguration.PRIMARY_GROUP_DN_NAME);
 
             // retrieve created object
-            ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
             // check for memberOf attribute
             assertNotNull(object);
@@ -1660,7 +1649,7 @@ public class UserCrudTestITCase extends UserTest {
             attrToReplace.add(AttributeBuilder.build(ADConfiguration.PRIMARY_GROUP_DN_NAME, secondDN));
             attrToReplace.add(AttributeBuilder.build(LdapConstants.LDAP_GROUPS_NAME, groupsToBeUpdated));
 
-            uid = connector.update(
+            uid = CONNECTOR.update(
                     ObjectClass.ACCOUNT,
                     uid,
                     new HashSet<>(attrToReplace),
@@ -1669,7 +1658,7 @@ public class UserCrudTestITCase extends UserTest {
             assertNotNull(uid);
             assertEquals(ids.getValue(), uid.getUidValue());
 
-            object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
             assertTrue(object.getAttributeByName(LdapConstants.LDAP_GROUPS_NAME).getValue().contains(firstDN));
             assertTrue(object.getAttributeByName(LdapConstants.LDAP_GROUPS_NAME).getValue().contains(secondDN));
@@ -1678,8 +1667,8 @@ public class UserCrudTestITCase extends UserTest {
             assertNotEquals(primaryGroupId, object.getAttributeByName(ADConnector.PRIMARYGROUPID));
             assertEquals(secondDN, object.getAttributeByName(ADConfiguration.PRIMARY_GROUP_DN_NAME).getValue().get(0));
         } finally {
-            connector.delete(ObjectClass.ACCOUNT, uid, null);
-            assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+            CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+            assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
 
             try {
                 ctx.destroySubcontext(firstDN);
@@ -1700,22 +1689,22 @@ public class UserCrudTestITCase extends UserTest {
 
     @Test
     public void issueAD58() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("AD58");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("AD58");
 
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids);
 
         // include sAMAccountName because dn in in NAME not sAMAccountName
-        final Attribute attr = AttributeUtil.find(conf.getUidAttribute(), attributes);
+        final Attribute attr = AttributeUtil.find(CONF.getUidAttribute(), attributes);
         if (attr == null) {
-            attributes.add(AttributeBuilder.build(conf.getUidAttribute(), ids.getKey()));
+            attributes.add(AttributeBuilder.build(CONF.getUidAttribute(), ids.getKey()));
         }
 
-        final Uid uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+        final Uid uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
@@ -1724,31 +1713,31 @@ public class UserCrudTestITCase extends UserTest {
         oob.setAttributesToGet(Arrays.asList("sAMAccountName"));
 
         // retrieve created object
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         // Returned attributes: sAMAccountName, NAME and UID
         assertEquals(ids.getValue(), object.getAttributeByName("sAMAccountName").getValue().get(0));
 
-        connector.delete(ObjectClass.ACCOUNT, uid, null);
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+        CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
     }
 
     @Test
     public void issueAD58WithoutDN() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("AD58NN");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("AD58NN");
 
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids, false);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids, false);
 
         // remove sAMAccountName because sAMAccountName value is embedded into NAME
-        final Attribute attr = AttributeUtil.find(conf.getUidAttribute(), attributes);
+        final Attribute attr = AttributeUtil.find(CONF.getUidAttribute(), attributes);
         attributes.remove(attr);
 
-        final Uid uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+        final Uid uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
@@ -1757,148 +1746,148 @@ public class UserCrudTestITCase extends UserTest {
         oob.setAttributesToGet(Arrays.asList("sAMAccountName"));
 
         // retrieve created object
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         // Returned attributes: sAMAccountName, NAME and UID
         assertEquals(ids.getValue(), object.getAttributeByName("sAMAccountName").getValue().get(0));
 
-        connector.delete(ObjectClass.ACCOUNT, uid, null);
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+        CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
     }
 
     @Test
     public void issueAD61() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("AD61NN");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("AD61NN");
         Uid uid = new Uid(ids.getValue());
         try {
-            assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+            assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
 
-            final Set<Attribute> attributes = util.getSimpleProfile(ids);
+            final Set<Attribute> attributes = UTIL.getSimpleProfile(ids);
             attributes.add(AttributeBuilder.build(ADConfiguration.PNE_FLAG, true));
 
-            uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+            uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
 
             // Ask just for memberOf
             final OperationOptionsBuilder oob = new OperationOptionsBuilder();
             oob.setAttributesToGet(UACCONTROL_ATTR, ADConfiguration.PNE_FLAG);
 
             // retrieve created object
-            ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
             assertTrue(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNE_FLAG).getValue().get(0)));
-            int uac_before = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
+            int uacBefore = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
 
             // remove password never expire flag and add password not required one
             List<Attribute> attrToReplace = Arrays.asList(
                     new Attribute[] { AttributeBuilder.build(ADConfiguration.PNE_FLAG, false) });
 
-            connector.update(ObjectClass.ACCOUNT, uid, new HashSet<>(attrToReplace), null);
+            CONNECTOR.update(ObjectClass.ACCOUNT, uid, new HashSet<>(attrToReplace), null);
 
-            object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
             assertFalse(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNE_FLAG).getValue().get(0)));
-            int uac_after = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
+            int uacAfter = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
 
-            assertNotEquals(uac_before, uac_after);
+            assertNotEquals(uacBefore, uacAfter);
         } finally {
             // remove user
-            connector.delete(ObjectClass.ACCOUNT, uid, null);
-            assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+            CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+            assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
         }
     }
 
     @Test
     public void issueAD78() {
-        // test update of both PNR and PNE 
-        assertNotNull(connector);
-        assertNotNull(conf);
+        // test update of both PNR and PNE
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("AD78UPD");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("AD78UPD");
         Uid uid = new Uid(ids.getValue());
         try {
-            assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+            assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
 
-            final Set<Attribute> attributes = util.getSimpleProfile(ids);
+            final Set<Attribute> attributes = UTIL.getSimpleProfile(ids);
             attributes.add(AttributeBuilder.build(ADConfiguration.PNE_FLAG, true));
             attributes.add(AttributeBuilder.build(ADConfiguration.PNR_FLAG, false));
 
-            uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+            uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
 
             // Ask just for uac, pne and pnr
             final OperationOptionsBuilder oob = new OperationOptionsBuilder();
             oob.setAttributesToGet(UACCONTROL_ATTR, ADConfiguration.PNE_FLAG, ADConfiguration.PNR_FLAG);
 
             // retrieve created object
-            ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
             assertTrue(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNE_FLAG).getValue().get(0)));
             assertFalse(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNR_FLAG).getValue().get(0)));
-            int uac_before = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
+            int uacBefore = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
 
             // remove password never expire flag and add password not required one
             List<Attribute> attrToReplace = Arrays.asList(
                     new Attribute[] { AttributeBuilder.build(ADConfiguration.PNE_FLAG, false),
                             AttributeBuilder.build(ADConfiguration.PNR_FLAG, true) });
 
-            connector.update(ObjectClass.ACCOUNT, uid, new HashSet<>(attrToReplace), null);
+            CONNECTOR.update(ObjectClass.ACCOUNT, uid, new HashSet<>(attrToReplace), null);
 
-            object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
             assertFalse(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNE_FLAG).getValue().get(0)));
             assertTrue(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNR_FLAG).getValue().get(0)));
-            int uac_after = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
+            int uacAfter = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
 
-            assertNotEquals(uac_before, uac_after);
+            assertNotEquals(uacBefore, uacAfter);
 
-            uac_before = uac_after;
+            uacBefore = uacAfter;
 
             // remove password not required
             attrToReplace = Arrays.asList(new Attribute[] { AttributeBuilder.build(ADConfiguration.PNR_FLAG, false) });
 
-            connector.update(ObjectClass.ACCOUNT, uid, new HashSet<>(attrToReplace), null);
+            CONNECTOR.update(ObjectClass.ACCOUNT, uid, new HashSet<>(attrToReplace), null);
 
-            object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
             assertFalse(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNE_FLAG).getValue().get(0)));
             assertFalse(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNR_FLAG).getValue().get(0)));
-            uac_after = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
+            uacAfter = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
 
-            assertNotEquals(uac_before, uac_after);
+            assertNotEquals(uacBefore, uacAfter);
 
-            uac_before = uac_after;
+            uacBefore = uacAfter;
 
             // add password never expires
             attrToReplace = Arrays.asList(new Attribute[] { AttributeBuilder.build(ADConfiguration.PNE_FLAG, true) });
 
-            connector.update(ObjectClass.ACCOUNT, uid, new HashSet<>(attrToReplace), null);
+            CONNECTOR.update(ObjectClass.ACCOUNT, uid, new HashSet<>(attrToReplace), null);
 
-            object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
             assertTrue(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNE_FLAG).getValue().get(0)));
             assertFalse(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNR_FLAG).getValue().get(0)));
-            uac_after = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
+            uacAfter = Integer.parseInt(object.getAttributeByName(UACCONTROL_ATTR).getValue().get(0).toString());
 
-            assertNotEquals(uac_before, uac_after);
+            assertNotEquals(uacBefore, uacAfter);
         } finally {
             // remove user
-            connector.delete(ObjectClass.ACCOUNT, uid, null);
-            assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+            CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+            assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
         }
     }
 
     @Test
-    public void issueAD78_pne_pnr() {
+    public void issueAD78PnePnr() {
         // check whether both pne and pnr to true are supported
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("AD78CR");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("AD78CR");
         Uid uid = new Uid(ids.getValue());
         try {
-            assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+            assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
 
-            final Set<Attribute> attributes = util.getSimpleProfile(ids);
+            final Set<Attribute> attributes = UTIL.getSimpleProfile(ids);
             attributes.add(AttributeBuilder.build(ADConfiguration.PNE_FLAG, true));
             attributes.add(AttributeBuilder.build(ADConfiguration.PNR_FLAG, true));
 
-            uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+            uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
             assertNotNull(uid);
             assertEquals(ids.getValue(), uid.getUidValue());
 
@@ -1907,13 +1896,13 @@ public class UserCrudTestITCase extends UserTest {
             oob.setAttributesToGet(UACCONTROL_ATTR, ADConfiguration.PNE_FLAG, ADConfiguration.PNR_FLAG);
 
             // retrieve created object
-            ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+            ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
             assertTrue(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNE_FLAG).getValue().get(0)));
             assertTrue(Boolean.class.cast(object.getAttributeByName(ADConfiguration.PNR_FLAG).getValue().get(0)));
         } finally {
             // remove user
-            connector.delete(ObjectClass.ACCOUNT, uid, null);
-            assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+            CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+            assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
         }
     }
 
@@ -1924,13 +1913,10 @@ public class UserCrudTestITCase extends UserTest {
 
         final ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
         final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, newconf);
-        // TODO: remove the line below when using ConnId >= 1.4.0.1
-        ((APIConfigurationImpl) impl).
-                setConfigurationProperties(JavaClassProperties.createConfigurationProperties(newconf));
 
         final ConnectorFacade newConnector = factory.newInstance(impl);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("9");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("9");
 
         // 2. Update without pwd ....
         List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
@@ -1965,20 +1951,20 @@ public class UserCrudTestITCase extends UserTest {
 
     @Test
     public void authenticateByUPN() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("15");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("15");
 
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
         String upn = ids.getValue() + "@tirasa.net";
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids);
         attributes.add(AttributeBuilder.build("userPrincipalName",
-                Collections.singletonList(upn)));
+                List.of(upn)));
 
-        final Uid uid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+        final Uid uid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
@@ -1987,7 +1973,7 @@ public class UserCrudTestITCase extends UserTest {
         oob.setAttributesToGet(Arrays.asList("userPrincipalName"));
 
         // retrieve created object
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, oob.build());
 
         assertNotNull(object);
         assertNotNull(object.getAttributes());
@@ -1995,10 +1981,10 @@ public class UserCrudTestITCase extends UserTest {
 
         assertEquals(ids.getValue(), object.getUid().getUidValue());
         assertEquals(
-                util.getEntryDN(ids.getKey(), ObjectClass.ACCOUNT).toLowerCase(),
+                UTIL.getEntryDN(ids.getKey(), ObjectClass.ACCOUNT).toLowerCase(),
                 object.getName().getNameValue().toLowerCase());
 
-        final Uid authUid = connector.authenticate(
+        final Uid authUid = CONNECTOR.authenticate(
                 ObjectClass.ACCOUNT, // object class
                 upn, // uid
                 new GuardedString("Password123".toCharArray()), // password
@@ -2007,7 +1993,7 @@ public class UserCrudTestITCase extends UserTest {
         assertNotNull(authUid);
 
         // remove user
-        connector.delete(ObjectClass.ACCOUNT, authUid, null);
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, authUid, null));
+        CONNECTOR.delete(ObjectClass.ACCOUNT, authUid, null);
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, authUid, null));
     }
 }

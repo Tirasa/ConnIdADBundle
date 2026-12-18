@@ -54,9 +54,9 @@ public abstract class AbstractTest {
      */
     protected static final Log LOG = Log.getLog(ADConnector.class);
 
-    protected static ConnectorFacade connector;
+    protected static ConnectorFacade CONNECTOR;
 
-    protected static ADConfiguration conf;
+    protected static ADConfiguration CONF;
 
     protected static final Properties PROP = new Properties();
 
@@ -72,30 +72,30 @@ public abstract class AbstractTest {
     }
 
     private static void initialize() {
-        assertNotNull(conf);
-        conf.validate();
+        assertNotNull(CONF);
+        CONF.validate();
 
         final ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
 
-        final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, conf);
+        final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, CONF);
         impl.getResultsHandlerConfiguration().setFilteredResultsHandlerInValidationMode(true);
 
-        connector = factory.newInstance(impl);
+        CONNECTOR = factory.newInstance(impl);
 
-        assertNotNull(connector);
-        connector.test();
+        assertNotNull(CONNECTOR);
+        CONNECTOR.test();
     }
 
     protected static void usnSyncInit() {
-        conf = getSimpleConf(PROP);
-        conf.setSyncStrategy(USNSyncStrategy.class.getName());
-        conf.setBaseContextsToSynchronize("CN=Users," + BASE_CONTEXT);
+        CONF = getSimpleConf(PROP);
+        CONF.setSyncStrategy(USNSyncStrategy.class.getName());
+        CONF.setBaseContextsToSynchronize("CN=Users," + BASE_CONTEXT);
         initialize();
     }
 
     protected static void init() {
-        conf = getSimpleConf(PROP);
-        conf.setSyncStrategy(ADSyncStrategy.class.getName());
+        CONF = getSimpleConf(PROP);
+        CONF.setSyncStrategy(ADSyncStrategy.class.getName());
         initialize();
     }
 
@@ -122,7 +122,7 @@ public abstract class AbstractTest {
         configuration.setBaseContextsToSynchronize(prop.getProperty("baseContextToSynchronize"));
 
         configuration.setUserBaseContexts(BASE_CONTEXT);
-        
+
         // set default group container as Fgroup search context
         configuration.setGroupBaseContexts(configuration.getDefaultGroupContainer());
         configuration.setAnyObjectBaseContexts(configuration.getDefaultAnyObjectContainer());
@@ -154,13 +154,13 @@ public abstract class AbstractTest {
 
     protected static void baseSetup(final TestUtil util) {
         final Set<Attribute> uMemberOfAll = util.getSimpleUserProfile(util.getEntryIDs("OfAll", ObjectClass.ACCOUNT),
-                conf, true);
-        final Uid user = connector.create(ObjectClass.ACCOUNT, uMemberOfAll, null);
+                CONF, true);
+        final Uid user = CONNECTOR.create(ObjectClass.ACCOUNT, uMemberOfAll, null);
         assertNotNull(user);
 
-        final Set<Attribute> aoMemberOfAll = util.getSimpleAnyObjectProfile(util.getEntryIDs("OfAll", LdapSchema.ANY_OBJECT_CLASS),
-                conf, true);
-        final Uid anyObject = connector.create(LdapSchema.ANY_OBJECT_CLASS, aoMemberOfAll, null);
+        final Set<Attribute> aoMemberOfAll = util.getSimpleAnyObjectProfile(
+                util.getEntryIDs("OfAll", LdapSchema.ANY_OBJECT_CLASS), CONF, true);
+        final Uid anyObject = CONNECTOR.create(LdapSchema.ANY_OBJECT_CLASS, aoMemberOfAll, null);
         assertNotNull(anyObject);
 
         final Set<Attribute> gMemberInFilter = util.getSimpleGroupProfile(util.
@@ -178,7 +178,7 @@ public abstract class AbstractTest {
             gMemberInFilter.remove(attr);
         }
 
-        final Uid group = connector.create(ObjectClass.GROUP, gMemberInFilter, null);
+        final Uid group = CONNECTOR.create(ObjectClass.GROUP, gMemberInFilter, null);
         assertNotNull(group);
 
         util.createEntry(10);
@@ -188,17 +188,17 @@ public abstract class AbstractTest {
         util.cleanup(12);
 
         Uid uid = new Uid(util.getEntryIDs("OfAll", ObjectClass.ACCOUNT).getValue());
-        connector.delete(ObjectClass.ACCOUNT, uid, null);
-        assertNull(connector.getObject(ObjectClass.ACCOUNT, uid, null));
+        CONNECTOR.delete(ObjectClass.ACCOUNT, uid, null);
+        assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, uid, null));
 
         uid = new Uid(util.getEntryIDs("OfAll", LdapSchema.ANY_OBJECT_CLASS).getValue());
-        connector.delete(LdapSchema.ANY_OBJECT_CLASS, uid, null);
-        assertNull(connector.getObject(LdapSchema.ANY_OBJECT_CLASS, uid, null));
-        
+        CONNECTOR.delete(LdapSchema.ANY_OBJECT_CLASS, uid, null);
+        assertNull(CONNECTOR.getObject(LdapSchema.ANY_OBJECT_CLASS, uid, null));
+
 
         uid = new Uid(util.getEntryIDs("InFilter", ObjectClass.GROUP).getValue());
-        connector.delete(ObjectClass.GROUP, uid, null);
-        assertNull(connector.getObject(ObjectClass.GROUP, uid, null));
+        CONNECTOR.delete(ObjectClass.GROUP, uid, null);
+        assertNull(CONNECTOR.getObject(ObjectClass.GROUP, uid, null));
     }
 
     protected void createGrp(final DirContext ctx, final String name) throws NamingException {
@@ -213,16 +213,16 @@ public abstract class AbstractTest {
         attrs.put(new BasicAttribute("objectClass", "group"));
 
         ctx.createSubcontext(
-                String.format("CN=%s%s", name, StringUtil.isNotBlank(baseContext) ? "," + baseContext : ""), attrs);
+                "CN=%s%s".formatted(name, StringUtil.isNotBlank(baseContext) ? "," + baseContext : ""), attrs);
     }
 
     public static class TestSyncResultsHandler implements SyncResultsHandler {
 
-        SyncToken latestReceivedToken = null;
+        private SyncToken latestReceivedToken = null;
 
-        final List<SyncDelta> updated = new ArrayList<>();
+        private final List<SyncDelta> updated = new ArrayList<>();
 
-        final List<SyncDelta> deleted = new ArrayList<>();
+        private final List<SyncDelta> deleted = new ArrayList<>();
 
         @Override
         public boolean handle(final SyncDelta sd) {

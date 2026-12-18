@@ -70,7 +70,7 @@ public class ADAuthenticate extends LdapAuthenticate {
             throw e;
         }
 
-        // AuthenticationResult did not throw an exception, 
+        // AuthenticationResult did not throw an exception,
         // so this authentication was successful.
         return authnObject.getUid();
     }

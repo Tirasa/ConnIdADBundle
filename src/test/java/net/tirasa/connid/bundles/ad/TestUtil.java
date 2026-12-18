@@ -20,10 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.AbstractMap;
-import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.tirasa.connid.bundles.ldap.schema.LdapSchema;
 import org.identityconnectors.common.logging.Log;
 import org.identityconnectors.framework.api.ConnectorFacade;
 import org.identityconnectors.framework.common.objects.Attribute;
@@ -31,7 +32,6 @@ import org.identityconnectors.framework.common.objects.AttributeBuilder;
 import org.identityconnectors.framework.common.objects.Name;
 import org.identityconnectors.framework.common.objects.ObjectClass;
 import org.identityconnectors.framework.common.objects.Uid;
-import net.tirasa.connid.bundles.ldap.schema.LdapSchema;
 
 public class TestUtil {
 
@@ -85,7 +85,7 @@ public class TestUtil {
     }
 
     public String getEntryDN(final String cn, final ObjectClass oclass) {
-        return String.format("cn=%s,%s", cn,
+        return "cn=%s,%s".formatted(cn,
                 oclass.equals(ObjectClass.ACCOUNT)
                 ? conf.getDefaultPeopleContainer()
                 : oclass.equals(ObjectClass.GROUP)
@@ -124,10 +124,10 @@ public class TestUtil {
             attributes.add(new Name(getEntryDN(ids.getKey(), ObjectClass.ACCOUNT)));
         } else {
             attributes.add(new Name(ids.getValue()));
-            attributes.add(AttributeBuilder.build("cn", Collections.singletonList(ids.getKey())));
+            attributes.add(AttributeBuilder.build("cn", List.of(ids.getKey())));
         }
 
-        attributes.add(AttributeBuilder.build(conf.getUidAttribute(), Collections.singletonList(ids.getValue())));
+        attributes.add(AttributeBuilder.build(conf.getUidAttribute(), List.of(ids.getValue())));
 
         attributes.add(AttributeBuilder.buildEnabled(true));
 
@@ -135,11 +135,11 @@ public class TestUtil {
             attributes.add(AttributeBuilder.buildPassword("Password123".toCharArray()));
         }
 
-        attributes.add(AttributeBuilder.build("sn", Collections.singletonList("sntest")));
+        attributes.add(AttributeBuilder.build("sn", List.of("sntest")));
 
-        attributes.add(AttributeBuilder.build("givenName", Collections.singletonList("gntest")));
+        attributes.add(AttributeBuilder.build("givenName", List.of("gntest")));
 
-        attributes.add(AttributeBuilder.build("displayName", Collections.singletonList("dntest")));
+        attributes.add(AttributeBuilder.build("displayName", List.of("dntest")));
 
         return attributes;
     }
@@ -152,15 +152,15 @@ public class TestUtil {
             attributes.add(new Name(getEntryDN(ids.getKey(), ObjectClass.GROUP)));
         } else {
             attributes.add(new Name(ids.getValue()));
-            attributes.add(AttributeBuilder.build("cn", Collections.singletonList(ids.getKey())));
+            attributes.add(AttributeBuilder.build("cn", List.of(ids.getKey())));
         }
 
-        attributes.add(AttributeBuilder.build(conf.getGidAttribute(), Collections.singletonList(ids.getValue())));
+        attributes.add(AttributeBuilder.build(conf.getGidAttribute(), List.of(ids.getValue())));
 
-        attributes.add(AttributeBuilder.build("member", Collections.singletonList(
+        attributes.add(AttributeBuilder.build("member", List.of(
                 getEntryDN(getEntryIDs("OfAll", ObjectClass.ACCOUNT).getKey(), ObjectClass.ACCOUNT))));
 
-        attributes.add(AttributeBuilder.build("ldapGroups", Collections.singletonList(
+        attributes.add(AttributeBuilder.build("ldapGroups", List.of(
                 getEntryDN(getEntryIDs("InFilter", ObjectClass.GROUP).getKey(), ObjectClass.GROUP))));
 
         return attributes;
@@ -175,16 +175,16 @@ public class TestUtil {
             attributes.add(new Name(getEntryDN(ids.getKey(), LdapSchema.ANY_OBJECT_CLASS)));
         } else {
             attributes.add(new Name(ids.getValue()));
-            attributes.add(AttributeBuilder.build("cn", Collections.singletonList(ids.getKey())));
+            attributes.add(AttributeBuilder.build("cn", List.of(ids.getKey())));
         }
 
-        attributes.add(AttributeBuilder.build(conf.getAoidAttribute(), Collections.singletonList(ids.getValue())));
+        attributes.add(AttributeBuilder.build(conf.getAoidAttribute(), List.of(ids.getValue())));
 
-        attributes.add(AttributeBuilder.build("serialNumber", Collections.singletonList("serialnumbertest")));
+        attributes.add(AttributeBuilder.build("serialNumber", List.of("serialnumbertest")));
 
-        attributes.add(AttributeBuilder.build("description", Collections.singletonList("descriptiontest")));
+        attributes.add(AttributeBuilder.build("description", List.of("descriptiontest")));
 
-        attributes.add(AttributeBuilder.build("displayName", Collections.singletonList("dntest")));
+        attributes.add(AttributeBuilder.build("displayName", List.of("dntest")));
 
         return attributes;
     }

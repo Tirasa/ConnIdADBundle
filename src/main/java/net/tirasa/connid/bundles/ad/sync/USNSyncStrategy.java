@@ -206,7 +206,7 @@ public class USNSyncStrategy extends ADSyncStrategy {
                 deleteTokenValue = tokenValues[0];
                 createOrUpdateTokenValue = tokenValues.length == 1 ? tokenValues[0] : tokenValues[1];
 
-                filter = String.format("(&(!(%s<=%s))%s)",
+                filter = "(&(!(%s<=%s))%s)".formatted(
                         USN,
                         deleted ? deleteTokenValue : createOrUpdateTokenValue,
                         givenFilter);
@@ -232,9 +232,9 @@ public class USNSyncStrategy extends ADSyncStrategy {
             byte[] cookie = null;
             for (String baseContextDn : conn.getConfiguration().getBaseContextsToSynchronize()) {
                 do {
-                    final List<SearchResult> changes = deleted ?
-                            searchForDeletedObjects(ctx, filter, searchCtls) :
-                            search(ctx, filter, searchCtls, cookie, baseContextDn);
+                    final List<SearchResult> changes = deleted
+                            ? searchForDeletedObjects(ctx, filter, searchCtls)
+                            : search(ctx, filter, searchCtls, cookie, baseContextDn);
 
                     if (!deleted) {
                         cookie = getResponseCookie(ctx.getResponseControls());

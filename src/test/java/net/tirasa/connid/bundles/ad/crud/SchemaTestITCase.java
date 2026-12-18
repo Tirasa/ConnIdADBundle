@@ -34,7 +34,7 @@ public class SchemaTestITCase extends AbstractTest {
     public void schema() {
         AbstractTest.init();
 
-        final Schema schema = connector.schema();
+        final Schema schema = CONNECTOR.schema();
         assertNotNull(schema);
 
         final ObjectClassInfo info = schema.findObjectClassInfo(ObjectClass.ACCOUNT_NAME);
@@ -60,7 +60,7 @@ public class SchemaTestITCase extends AbstractTest {
                 pne = true;
                 assertEquals(Boolean.class, attrInfo.getType());
             }
-            
+
             if (ADConfiguration.PNR_FLAG.equals(attrInfo.getName())) {
                 pnr = true;
                 assertEquals(Boolean.class, attrInfo.getType());

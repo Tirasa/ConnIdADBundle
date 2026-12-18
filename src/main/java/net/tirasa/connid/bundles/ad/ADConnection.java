@@ -31,7 +31,6 @@ import net.tirasa.connid.bundles.ad.util.TrustAllSocketFactory;
 import net.tirasa.connid.bundles.ldap.LdapConfiguration;
 import net.tirasa.connid.bundles.ldap.LdapConnection;
 import net.tirasa.connid.bundles.ldap.commons.LdapConstants;
-
 import org.identityconnectors.common.Pair;
 import org.identityconnectors.common.logging.Log;
 import org.identityconnectors.common.security.GuardedString;
@@ -84,8 +83,8 @@ public class ADConnection extends LdapConnection {
         }
 
         Pair<LdapContext, StartTlsResponse> connectPair = connect(config.getPrincipal(), config.getCredentials());
-        initCtx = connectPair.first;
-        tlsCtx = connectPair.second;
+        initCtx = connectPair.getKey();
+        tlsCtx = connectPair.getValue();
 
         try {
             initCtx.setRequestControls(new Control[] { new SDFlagsControl(0x00000004) });

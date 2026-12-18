@@ -15,23 +15,23 @@
  */
 package net.tirasa.connid.bundles.ad;
 
+import net.tirasa.connid.bundles.ldap.schema.LdapSchema;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import net.tirasa.connid.bundles.ldap.schema.LdapSchema;
 
 public class AnyObjectTest extends AbstractTest {
 
-    protected static TestUtil util;
+    protected static TestUtil UTIL;
 
     @BeforeAll
     public static void init() {
         AbstractTest.init();
-        util = new TestUtil(connector, conf, LdapSchema.ANY_OBJECT_CLASS);
-        AbstractTest.baseSetup(util);
+        UTIL = new TestUtil(CONNECTOR, CONF, LdapSchema.ANY_OBJECT_CLASS);
+        AbstractTest.baseSetup(UTIL);
     }
 
     @AfterAll
     public static void cleanup() {
-        AbstractTest.cleanup(util);
+        AbstractTest.cleanup(UTIL);
     }
 }

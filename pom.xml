@@ -23,12 +23,12 @@
   <parent>
     <groupId>net.tirasa.connid</groupId>
     <artifactId>connid</artifactId>
-    <version>1.5.2.1</version>
+    <version>1.7.2.0</version>
   </parent>
 
   <groupId>net.tirasa.connid.bundles</groupId>
   <artifactId>net.tirasa.connid.bundles.ad</artifactId>
-  <version>1.4.1-SNAPSHOT</version>
+  <version>1.5.0-SNAPSHOT</version>
 
   <name>ConnId Bundles: AD</name>
 
@@ -63,10 +63,11 @@
   </ciManagement>
 
   <properties>
-    <connid.version>1.5.2.1</connid.version>
+    <connid.version>1.7.2.0</connid.version>
     <connid.ldap.version>1.5.11</connid.ldap.version>
     <adsddl.verson>1.9</adsddl.verson>
 
+    <targetJdk>21</targetJdk>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
     <exec.skip>false</exec.skip>
@@ -128,6 +129,29 @@
 
   <build>
     <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.16.0</version>
+        <inherited>false</inherited>
+        <configuration>
+          <release>${targetJdk}</release>
+          <useIncrementalCompilation>false</useIncrementalCompilation>
+          <showWarnings>true</showWarnings>
+          <showDeprecation>true</showDeprecation>
+          <compilerArgument>-Xlint:unchecked</compilerArgument>
+        </configuration>
+      </plugin>
+      
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <configuration>
+          <configLocation>https://raw.githubusercontent.com/Tirasa/ConnId/master/java/src/main/resources/checkstyle.xml</configLocation>
+          <includeTestSourceDirectory>true</includeTestSourceDirectory>
+        </configuration>
+      </plugin>
+
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-resources-plugin</artifactId>
@@ -194,6 +218,11 @@
         <version>3.5.0</version>
         <configuration>
           <javaVersion>${targetJdk}</javaVersion>
+          <exclusions>
+            <exclusion>java/util/Enumeration</exclusion>
+            <exclusion>java/util/Stack."&lt;init&gt;":()V</exclusion>
+            <exclusion>java/util/Hashtable."&lt;init&gt;":()V</exclusion>
+          </exclusions>
         </configuration>
         <executions>
           <execution>
@@ -209,7 +238,7 @@
       <plugin>
         <groupId>org.apache.rat</groupId>
         <artifactId>apache-rat-plugin</artifactId>
-        <version>0.17</version>
+        <version>0.18</version>
         <configuration>
           <inputExcludes>
             <inputExclude>**/nbactions.xml</inputExclude>
@@ -218,8 +247,6 @@
             <inputExclude>**/META-INF/services/**</inputExclude>
             <inputExclude>**/META-INF/MANIFEST.MF</inputExclude>            
             <inputExclude>**/*.csv</inputExclude>
-            <inputExclude>**/archetype-resources/**</inputExclude>
-            <inputExclude>**/AdminLTE*/**</inputExclude>
             <inputExclude>**/goal.txt</inputExclude>
             <inputExclude>**/rat.txt</inputExclude>
             <inputExclude>**/build-copy-javadoc-files.xml</inputExclude>
@@ -231,11 +258,8 @@
             <inputExclude>.idea/**</inputExclude>
             <inputExclude>**/.settings/**</inputExclude>
             <inputExclude>**/.*</inputExclude>
-            <inputExclude>**/deb/control/conffiles</inputExclude>
-            <inputExclude>**/deb/control/control</inputExclude>
             <inputExclude>**/*.lst</inputExclude>
             <inputExclude>**/*.json</inputExclude>
-            <inputExclude>**/banner.txt</inputExclude>
             <inputExclude>**/target/**</inputExclude>
             <inputExclude>**/*.ldif</inputExclude>
             <inputExclude>**/*.pem</inputExclude>
@@ -280,30 +304,11 @@
           </execution>
         </executions>
       </plugin>
-      
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-failsafe-plugin</artifactId>
-        <version>3.5.6</version>
-        <configuration>
-          <skipTests>${skipTests}</skipTests>
-          <redirectTestOutputToFile>true</redirectTestOutputToFile>
-          <runOrder>alphabetical</runOrder>
-        </configuration>
-        <executions>
-          <execution>
-            <id>verify</id>
-            <goals>
-              <goal>integration-test</goal>
-              <goal>verify</goal>
-            </goals>
-          </execution>
-        </executions>
-      </plugin>
-      
+
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.7.0</version>
         <inherited>true</inherited>
         <configuration>
           <skipTests>${skipTests}</skipTests>
@@ -321,6 +326,27 @@
                 <include>**/*Test.java</include>
               </includes>
             </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.7.0</version>
+        <configuration>
+          <skipITs>${skipTests}</skipITs>
+          <redirectTestOutputToFile>true</redirectTestOutputToFile>
+          <runOrder>alphabetical</runOrder>
+          <argLine>--add-exports java.naming/com.sun.jndi.ldap=ALL-UNNAMED</argLine>
+        </configuration>
+        <executions>
+          <execution>
+            <id>verify</id>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
           </execution>
         </executions>
       </plugin>

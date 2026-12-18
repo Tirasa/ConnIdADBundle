@@ -37,7 +37,7 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
              */
             // ssl
             props.add(new PropertyDescriptor("ssl", LdapConfiguration.class));
-            
+
             // trustAllCerts
             props.add(new PropertyDescriptor("trustAllCerts", ADConfiguration.class));
 
@@ -49,7 +49,7 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
 
             // failover
             props.add(new PropertyDescriptor("failover", LdapConfiguration.class));
-            
+
             // principal
             props.add(new PropertyDescriptor("principal", LdapConfiguration.class));
 
@@ -67,16 +67,16 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
              */
             // uidAttribute
             props.add(new PropertyDescriptor("uidAttribute", LdapConfiguration.class));
-            
+
             // gidAttribute
             props.add(new PropertyDescriptor("gidAttribute", LdapConfiguration.class));
-            
+
             // aoidAttribute
             props.add(new PropertyDescriptor("aoidAttribute", LdapConfiguration.class));
 
             // defaultIdAttribute
             props.add(new PropertyDescriptor("defaultIdAttribute", ADConfiguration.class));
-            
+
             // dnAttribute
             props.add(new PropertyDescriptor("dnAttribute", LdapConfiguration.class));
 
@@ -100,7 +100,7 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
 
             // passwordHashAlgorithm
             props.add(new PropertyDescriptor("passwordHashAlgorithm", LdapConfiguration.class));
-            
+
             // synchronizePasswords
             props.add(new PropertyDescriptor("synchronizePasswords", LdapConfiguration.class));
 
@@ -115,7 +115,7 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
             */
             // accountObjectClasses
             props.add(new PropertyDescriptor("accountObjectClasses", LdapConfiguration.class));
-            
+
             // groupObjectClasses
             props.add(new PropertyDescriptor("groupObjectClasses", LdapConfiguration.class));
 
@@ -130,40 +130,40 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
 
             // userBaseContexts
             props.add(new PropertyDescriptor("userBaseContexts", ADConfiguration.class));
-            
+
             // groupBaseContexts
             props.add(new PropertyDescriptor("groupBaseContexts", ADConfiguration.class));
-            
+
             // anyObjectBaseContexts
             props.add(new PropertyDescriptor("anyObjectBaseContexts", ADConfiguration.class));
-            
+
             // defaultPeopleContainer
             props.add(new PropertyDescriptor("defaultPeopleContainer", ADConfiguration.class));
-           
+
             // defaultGroupContainer
             props.add(new PropertyDescriptor("defaultGroupContainer", ADConfiguration.class));
 
             // defaultAnyObjectContainer
             props.add(new PropertyDescriptor("defaultAnyObjectContainer", ADConfiguration.class));
-            
+
             /*
             * Group memberships & owners
             */
             // memberships
             props.add(new PropertyDescriptor("memberships", ADConfiguration.class));
-            
+
             // membershipConservativePolicy
             props.add(new PropertyDescriptor("membershipConservativePolicy", ADConfiguration.class));
-            
+
             // membershipsInOr
             props.add(new PropertyDescriptor("membershipsInOr", ADConfiguration.class));
-            
+
             // groupOwnerReferenceAttribute
             props.add(new PropertyDescriptor("groupOwnerReferenceAttribute", ADConfiguration.class));
-            
+
             // groupMemberAttribute
             props.add(new PropertyDescriptor("groupMemberAttribute", LdapConfiguration.class));
- 
+
             // addPrincipalToNewGroups
             props.add(new PropertyDescriptor("addPrincipalToNewGroups", LdapConfiguration.class));
 
@@ -172,7 +172,7 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
             */
             // userSearchScope
             props.add(new PropertyDescriptor("userSearchScope", LdapConfiguration.class));
-            
+
             // groupSearchScope
             props.add(new PropertyDescriptor("groupSearchScope", LdapConfiguration.class));
 
@@ -184,7 +184,7 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
             */
             // accountSearchFilter
             props.add(new PropertyDescriptor("accountSearchFilter", LdapConfiguration.class));
-            
+
             // groupSearchFilter
             props.add(new PropertyDescriptor("groupSearchFilter", LdapConfiguration.class));
 
@@ -205,7 +205,7 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
             */
             // retrieveDeletedUser
             props.add(new PropertyDescriptor("retrieveDeletedUser", ADConfiguration.class));
-            
+
             // retrieveDeletedGroup
             props.add(new PropertyDescriptor("retrieveDeletedGroup", ADConfiguration.class));
 
@@ -217,13 +217,13 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
             */
             // syncStrategy
             props.add(new PropertyDescriptor("syncStrategy", LdapConfiguration.class));
-            
+
             // baseContextsToSynchronize
             props.add(new PropertyDescriptor("baseContextsToSynchronize", LdapConfiguration.class));
-   
+
             // objectClassesToSynchronize
             props.add(new PropertyDescriptor("objectClassesToSynchronize", LdapConfiguration.class));
-  
+
             // attributesToSynchronize
             props.add(new PropertyDescriptor("attributesToSynchronize", LdapConfiguration.class));
 
@@ -241,7 +241,7 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
             */
             // _connectorMessages
             props.add(new PropertyDescriptor("connectorMessages", AbstractConfiguration.class));
-            
+
             // excludeAttributeChangesOnUpdate
             props.add(new PropertyDescriptor("excludeAttributeChangesOnUpdate", ADConfiguration.class));
 
@@ -251,7 +251,7 @@ public class ADConfigurationBeanInfo extends SimpleBeanInfo {
             LOG.error(e, "Failure retrieving properties");
             props.clear();
         }
-        
+
         return props.toArray(new PropertyDescriptor[props.size()]);
     }
 }

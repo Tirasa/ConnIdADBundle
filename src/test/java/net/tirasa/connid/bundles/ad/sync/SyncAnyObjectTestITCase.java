@@ -22,10 +22,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.naming.ldap.LdapContext;
 import net.tirasa.connid.bundles.ad.ADConfiguration;
 import net.tirasa.connid.bundles.ad.ADConnection;
@@ -33,7 +33,6 @@ import net.tirasa.connid.bundles.ad.ADConnector;
 import net.tirasa.connid.bundles.ad.AnyObjectTest;
 import net.tirasa.connid.bundles.ad.util.DirSyncUtils;
 import net.tirasa.connid.bundles.ldap.schema.LdapSchema;
-
 import org.identityconnectors.framework.api.APIConfiguration;
 import org.identityconnectors.framework.api.ConnectorFacade;
 import org.identityconnectors.framework.api.ConnectorFacadeFactory;
@@ -44,8 +43,6 @@ import org.identityconnectors.framework.common.objects.OperationOptionsBuilder;
 import org.identityconnectors.framework.common.objects.SyncDelta;
 import org.identityconnectors.framework.common.objects.SyncToken;
 import org.identityconnectors.framework.common.objects.Uid;
-import org.identityconnectors.framework.impl.api.APIConfigurationImpl;
-import org.identityconnectors.framework.impl.api.local.JavaClassProperties;
 import org.identityconnectors.test.common.TestHelpers;
 import org.junit.jupiter.api.Test;
 
@@ -64,17 +61,17 @@ public class SyncAnyObjectTestITCase extends AnyObjectTest {
         oob.setAttributesToGet(Arrays.asList(new String[] {
             "description", "serialNumber" }));
 
-        SyncToken previous = connector.sync(LdapSchema.ANY_OBJECT_CLASS, null, handler, oob.build());
+        SyncToken previous = CONNECTOR.sync(LdapSchema.ANY_OBJECT_CLASS, null, handler, oob.build());
 
         assertNotNull(previous);
         assertNotNull(previous.getValue());
         assertTrue(((byte[]) previous.getValue()).length > 0);
 
-        Uid uid = connector.create(LdapSchema.ANY_OBJECT_CLASS, util.getSimpleProfile(util.getEntryIDs("123")), null);
-        connector.delete(LdapSchema.ANY_OBJECT_CLASS, uid, null);
-        assertNull(connector.getObject(LdapSchema.ANY_OBJECT_CLASS, uid, null));
+        Uid uid = CONNECTOR.create(LdapSchema.ANY_OBJECT_CLASS, UTIL.getSimpleProfile(UTIL.getEntryIDs("123")), null);
+        CONNECTOR.delete(LdapSchema.ANY_OBJECT_CLASS, uid, null);
+        assertNull(CONNECTOR.getObject(LdapSchema.ANY_OBJECT_CLASS, uid, null));
 
-        SyncToken newly = connector.sync(LdapSchema.ANY_OBJECT_CLASS, previous, handler, oob.build());
+        SyncToken newly = CONNECTOR.sync(LdapSchema.ANY_OBJECT_CLASS, previous, handler, oob.build());
         assertNotNull(newly);
         assertNotNull(newly.getValue());
         assertTrue(((byte[]) newly.getValue()).length > 0);
@@ -98,15 +95,15 @@ public class SyncAnyObjectTestITCase extends AnyObjectTest {
         oob.setAttributesToGet(Arrays.asList(new String[] {
             "description", "serialNumber" }));
 
-        SyncToken token = connector.getLatestSyncToken(LdapSchema.ANY_OBJECT_CLASS);
-        connector.sync(LdapSchema.ANY_OBJECT_CLASS, token, handler, oob.build());
+        SyncToken token = CONNECTOR.getLatestSyncToken(LdapSchema.ANY_OBJECT_CLASS);
+        CONNECTOR.sync(LdapSchema.ANY_OBJECT_CLASS, token, handler, oob.build());
 
         assertTrue(handler.getDeleted().isEmpty());
         assertTrue(handler.getUpdated().isEmpty());
 
         handler.clear();
 
-        final Map.Entry<String, String> ids11 = util.getEntryIDs("11");
+        final Map.Entry<String, String> ids11 = UTIL.getEntryIDs("11");
 
         Uid uid11 = null;
 
@@ -115,9 +112,9 @@ public class SyncAnyObjectTestITCase extends AnyObjectTest {
             // check sync with new anyObject (token updated)
             // ----------------------------------
             // anyObject added sync
-            uid11 = connector.create(LdapSchema.ANY_OBJECT_CLASS, util.getSimpleProfile(ids11), null);
+            uid11 = CONNECTOR.create(LdapSchema.ANY_OBJECT_CLASS, UTIL.getSimpleProfile(ids11), null);
 
-            connector.sync(LdapSchema.ANY_OBJECT_CLASS, token, handler, oob.build());
+            CONNECTOR.sync(LdapSchema.ANY_OBJECT_CLASS, token, handler, oob.build());
             token = handler.getLatestReceivedToken();
 
             assertTrue(handler.getDeleted().isEmpty());
@@ -142,9 +139,9 @@ public class SyncAnyObjectTestITCase extends AnyObjectTest {
                 AttributeBuilder.build("description", "descriptionupdate")
             });
 
-            uid11 = connector.update(LdapSchema.ANY_OBJECT_CLASS, uid11, new HashSet<>(attrToReplace), null);
-            
-            connector.sync(LdapSchema.ANY_OBJECT_CLASS, token, handler, oob.build());
+            uid11 = CONNECTOR.update(LdapSchema.ANY_OBJECT_CLASS, uid11, new HashSet<>(attrToReplace), null);
+
+            CONNECTOR.sync(LdapSchema.ANY_OBJECT_CLASS, token, handler, oob.build());
             token = handler.getLatestReceivedToken();
 
             assertTrue(handler.getDeleted().isEmpty());
@@ -153,7 +150,7 @@ public class SyncAnyObjectTestITCase extends AnyObjectTest {
             handler.clear();
 
             // check with updated token and without any modification
-            connector.sync(LdapSchema.ANY_OBJECT_CLASS, token, handler, oob.build());
+            CONNECTOR.sync(LdapSchema.ANY_OBJECT_CLASS, token, handler, oob.build());
 
             assertTrue(handler.getDeleted().isEmpty());
             assertTrue(handler.getUpdated().isEmpty());
@@ -161,13 +158,10 @@ public class SyncAnyObjectTestITCase extends AnyObjectTest {
         } finally {
             if (uid11 != null) {
                 // user delete sync
-                conf.setRetrieveDeletedAnyObject(true);
+                CONF.setRetrieveDeletedAnyObject(true);
 
                 final ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
-                final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, conf);
-                // TODO: remove the line below when using ConnId >= 1.4.0.1
-                ((APIConfigurationImpl) impl).
-                        setConfigurationProperties(JavaClassProperties.createConfigurationProperties(conf));
+                final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, CONF);
 
                 final ConnectorFacade newConnector = factory.newInstance(impl);
 
@@ -182,7 +176,7 @@ public class SyncAnyObjectTestITCase extends AnyObjectTest {
                 assertFalse(handler.getDeleted().isEmpty());
                 assertEquals(1, handler.getDeleted().size());
                 assertTrue(handler.getDeleted().get(0).getUid().getUidValue().
-                        startsWith(util.getEntryIDs("1").getValue()));
+                        startsWith(UTIL.getEntryIDs("1").getValue()));
             }
         }
     }
@@ -191,10 +185,10 @@ public class SyncAnyObjectTestITCase extends AnyObjectTest {
     public void verifyObjectGUID() {
         // Ask just for objectGUID
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singleton("objectGUID"));
+        oob.setAttributesToGet(Set.of("objectGUID"));
 
-        final ConnectorObject object = connector.getObject(LdapSchema.ANY_OBJECT_CLASS,
-                new Uid(util.getEntryIDs("4").getValue()), oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(LdapSchema.ANY_OBJECT_CLASS,
+                new Uid(UTIL.getEntryIDs("4").getValue()), oob.build());
 
         assertNotNull(object);
 
@@ -216,17 +210,17 @@ public class SyncAnyObjectTestITCase extends AnyObjectTest {
         // instatiate a new configuration to avoid collisions with sync test
         final ADConfiguration configuration = getSimpleConf(PROP);
 
-        final String DN = "CN=" + util.getEntryIDs("5").getKey() + "," + configuration.getAnyObjectBaseContexts()[0];
+        final String dn = "CN=" + UTIL.getEntryIDs("5").getKey() + "," + configuration.getAnyObjectBaseContexts()[0];
 
         final ADConnection connection = new ADConnection(configuration);
         final LdapContext ctx = connection.getInitialContext();
 
-        assertTrue(DirSyncUtils.verifyCustomFilter(ctx, DN, configuration));
+        assertTrue(DirSyncUtils.verifyCustomFilter(ctx, dn, configuration));
 
-        configuration.setAccountSearchFilter("(&(Objectclass=device)(cn=" + util.getEntryIDs("5").getKey() + "))");
-        assertTrue(DirSyncUtils.verifyCustomFilter(ctx, DN, configuration));
+        configuration.setAccountSearchFilter("(&(Objectclass=device)(cn=" + UTIL.getEntryIDs("5").getKey() + "))");
+        assertTrue(DirSyncUtils.verifyCustomFilter(ctx, dn, configuration));
 
-        configuration.setAccountSearchFilter("(&(Objectclass=device)(cn=" + util.getEntryIDs("6").getKey() + "))");
-        assertFalse(DirSyncUtils.verifyCustomFilter(ctx, DN, configuration));
+        configuration.setAccountSearchFilter("(&(Objectclass=device)(cn=" + UTIL.getEntryIDs("6").getKey() + "))");
+        assertFalse(DirSyncUtils.verifyCustomFilter(ctx, dn, configuration));
     }
 }

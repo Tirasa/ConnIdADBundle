@@ -39,8 +39,8 @@ import net.tirasa.connid.bundles.ad.util.ADGuardedPasswordAttribute;
 import net.tirasa.connid.bundles.ad.util.ADUtilities;
 import net.tirasa.connid.bundles.ldap.commons.LdapConstants;
 import net.tirasa.connid.bundles.ldap.modify.LdapCreate;
-import net.tirasa.connid.bundles.ldap.schema.LdapSchema;
 import net.tirasa.connid.bundles.ldap.schema.GuardedPasswordAttribute.Accessor;
+import net.tirasa.connid.bundles.ldap.schema.LdapSchema;
 import org.identityconnectors.common.CollectionUtil;
 import org.identityconnectors.common.StringUtil;
 import org.identityconnectors.common.logging.Log;
@@ -190,7 +190,7 @@ public class ADCreate extends LdapCreate {
             } else {
                 javax.naming.directory.Attribute ldapAttr = conn.getSchema().encodeAttribute(oclass, attr);
 
-                // Do not send empty attributes. 
+                // Do not send empty attributes.
                 if (ldapAttr != null && ldapAttr.size() > 0) {
                     adAttrs.put(ldapAttr);
                 }

@@ -22,10 +22,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.naming.NamingException;
 import javax.naming.directory.Attributes;
 import javax.naming.directory.BasicAttribute;
@@ -51,8 +51,6 @@ import org.identityconnectors.framework.common.objects.ResultsHandler;
 import org.identityconnectors.framework.common.objects.SyncDelta;
 import org.identityconnectors.framework.common.objects.SyncToken;
 import org.identityconnectors.framework.common.objects.Uid;
-import org.identityconnectors.framework.impl.api.APIConfigurationImpl;
-import org.identityconnectors.framework.impl.api.local.JavaClassProperties;
 import org.identityconnectors.test.common.TestHelpers;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -60,18 +58,18 @@ import org.junit.jupiter.api.Test;
 
 public class USNSyncUserTestITCase extends AbstractTest {
 
-    protected static TestUtil util;
+    protected static TestUtil UTIL;
 
     @BeforeAll
     public static void init() {
         AbstractTest.usnSyncInit();
-        util = new TestUtil(connector, conf, ObjectClass.ACCOUNT);
-        AbstractTest.baseSetup(util);
+        UTIL = new TestUtil(CONNECTOR, CONF, ObjectClass.ACCOUNT);
+        AbstractTest.baseSetup(UTIL);
     }
 
     @AfterAll
     public static void cleanup() {
-        AbstractTest.cleanup(util);
+        AbstractTest.cleanup(UTIL);
     }
 
     @Test
@@ -87,11 +85,11 @@ public class USNSyncUserTestITCase extends AbstractTest {
         oob.setAttributesToGet(Arrays.asList(new String[] {
             "sAMAccountName", "givenName", "memberOf", ADConfiguration.UCCP_FLAG }));
 
-        SyncToken previous = connector.sync(ObjectClass.ACCOUNT, null, handler, oob.build());
+        SyncToken previous = CONNECTOR.sync(ObjectClass.ACCOUNT, null, handler, oob.build());
 
         assertNotNull(previous);
 
-        SyncToken newly = connector.sync(ObjectClass.ACCOUNT, previous, handler, oob.build());
+        SyncToken newly = CONNECTOR.sync(ObjectClass.ACCOUNT, previous, handler, oob.build());
         assertNotNull(newly);
 
         assertEquals(previous.getValue().toString(), newly.getValue().toString());
@@ -113,24 +111,24 @@ public class USNSyncUserTestITCase extends AbstractTest {
         oob.setAttributesToGet(Arrays.asList(new String[] {
             "sAMAccountName", "givenName", "memberOf", ADConfiguration.UCCP_FLAG }));
 
-        SyncToken latestSyncTokenForUser = connector.getLatestSyncToken(ObjectClass.ACCOUNT);
-        SyncToken latestSyncTokenForGroup = connector.getLatestSyncToken(ObjectClass.GROUP);
+        SyncToken latestSyncTokenForUser = CONNECTOR.getLatestSyncToken(ObjectClass.ACCOUNT);
+        SyncToken latestSyncTokenForGroup = CONNECTOR.getLatestSyncToken(ObjectClass.GROUP);
 
-        connector.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
+        CONNECTOR.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
 
         assertTrue(handler.getDeleted().isEmpty());
         assertTrue(handler.getUpdated().isEmpty());
 
         handler.clear();
 
-        connector.sync(ObjectClass.GROUP, latestSyncTokenForGroup, handler, oob.build());
+        CONNECTOR.sync(ObjectClass.GROUP, latestSyncTokenForGroup, handler, oob.build());
         assertTrue(handler.getDeleted().isEmpty());
         assertTrue(handler.getUpdated().isEmpty());
 
         handler.clear();
 
-        final Map.Entry<String, String> ids11 = util.getEntryIDs("11");
-        final Map.Entry<String, String> ids12 = util.getEntryIDs("12");
+        final Map.Entry<String, String> ids11 = UTIL.getEntryIDs("11");
+        final Map.Entry<String, String> ids12 = UTIL.getEntryIDs("12");
 
         Uid uid11 = null;
         Uid uid12 = null;
@@ -140,9 +138,9 @@ public class USNSyncUserTestITCase extends AbstractTest {
             // check sync with new user (token updated)
             // ----------------------------------
             // user added sync
-            uid11 = connector.create(ObjectClass.ACCOUNT, util.getSimpleProfile(ids11), null);
+            uid11 = CONNECTOR.create(ObjectClass.ACCOUNT, UTIL.getSimpleProfile(ids11), null);
 
-            connector.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
             latestSyncTokenForUser = handler.getLatestReceivedToken();
             assertTrue(handler.getDeleted().isEmpty());
             assertFalse(handler.getUpdated().isEmpty());
@@ -172,14 +170,14 @@ public class USNSyncUserTestITCase extends AbstractTest {
             handler.clear();
 
             // check with updated token and without any modification
-            connector.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
             assertTrue(handler.getDeleted().isEmpty());
             assertTrue(handler.getUpdated().isEmpty());
 
             handler.clear();
 
             // the user is created with 2 memberships as per connector configuration
-            connector.sync(ObjectClass.GROUP, latestSyncTokenForGroup, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, latestSyncTokenForGroup, handler, oob.build());
             latestSyncTokenForGroup = handler.getLatestReceivedToken();
 
             assertEquals(2, handler.getDeleted().size()); // it is not in filter
@@ -230,11 +228,11 @@ public class USNSyncUserTestITCase extends AbstractTest {
 
             handler.clear();
 
-            connector.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
             assertTrue(handler.getDeleted().isEmpty());
             assertTrue(handler.getUpdated().isEmpty());
 
-            connector.sync(ObjectClass.GROUP, latestSyncTokenForGroup, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, latestSyncTokenForGroup, handler, oob.build());
             assertTrue(handler.getDeleted().isEmpty());
             assertTrue(handler.getUpdated().isEmpty());
 
@@ -245,7 +243,7 @@ public class USNSyncUserTestITCase extends AbstractTest {
             };
 
             try {
-                ctx.modifyAttributes(conf.getMemberships()[0], mod);
+                ctx.modifyAttributes(CONF.getMemberships()[0], mod);
             } catch (NamingException e) {
                 LOG.error(e, "Error adding membership to {0}", ids12.getValue());
                 assert (false);
@@ -253,7 +251,7 @@ public class USNSyncUserTestITCase extends AbstractTest {
 
             handler.clear();
 
-            connector.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
             latestSyncTokenForUser = handler.getLatestReceivedToken();
 
             assertTrue(handler.getDeleted().isEmpty());
@@ -261,7 +259,7 @@ public class USNSyncUserTestITCase extends AbstractTest {
 
             handler.clear();
 
-            connector.sync(ObjectClass.GROUP, latestSyncTokenForGroup, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, latestSyncTokenForGroup, handler, oob.build());
             latestSyncTokenForGroup = handler.getLatestReceivedToken();
 
             assertEquals(1, handler.getDeleted().size()); // it is not in filter
@@ -274,7 +272,7 @@ public class USNSyncUserTestITCase extends AbstractTest {
             };
 
             try {
-                ctx.modifyAttributes(conf.getMemberships()[1], mod);
+                ctx.modifyAttributes(CONF.getMemberships()[1], mod);
             } catch (NamingException e) {
                 LOG.error(e, "Error adding membership to {0}", ids12.getValue());
                 assert (false);
@@ -282,11 +280,11 @@ public class USNSyncUserTestITCase extends AbstractTest {
 
             handler.clear();
 
-            connector.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
             assertTrue(handler.getDeleted().isEmpty());
             assertTrue(handler.getUpdated().isEmpty());
 
-            connector.sync(ObjectClass.GROUP, latestSyncTokenForGroup, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, latestSyncTokenForGroup, handler, oob.build());
             latestSyncTokenForGroup = handler.getLatestReceivedToken();
 
             assertEquals(1, handler.getDeleted().size()); // it is not in filter
@@ -304,7 +302,7 @@ public class USNSyncUserTestITCase extends AbstractTest {
             };
 
             try {
-                ctx.modifyAttributes(conf.getMemberships()[0], mod);
+                ctx.modifyAttributes(CONF.getMemberships()[0], mod);
             } catch (NamingException e) {
                 LOG.error(e, "Error removing membership to {0}", ids12.getValue());
                 assert (false);
@@ -312,11 +310,11 @@ public class USNSyncUserTestITCase extends AbstractTest {
 
             handler.clear();
 
-            conf.setRetrieveDeletedUser(true);
+            CONF.setRetrieveDeletedUser(true);
 
             final ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
 
-            final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, conf);
+            final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, CONF);
 
             final ConnectorFacade newConnector = factory.newInstance(impl);
 
@@ -367,7 +365,7 @@ public class USNSyncUserTestITCase extends AbstractTest {
             };
 
             try {
-                ctx.modifyAttributes(conf.getMemberships()[1], mod);
+                ctx.modifyAttributes(CONF.getMemberships()[1], mod);
             } catch (NamingException e) {
                 LOG.error(e, "Error adding membership to {0}", ids12.getValue());
                 assert (false);
@@ -390,15 +388,15 @@ public class USNSyncUserTestITCase extends AbstractTest {
             // check sync with updated user (token updated)
             // ----------------------------------
             // user modify sync
-            uid11 = connector.update(
+            uid11 = CONNECTOR.update(
                     ObjectClass.ACCOUNT, uid11,
-                    Collections.singleton(AttributeBuilder.build(
-                            "givenName", Collections.singleton("changed"))),
+                    Set.of(AttributeBuilder.build(
+                            "givenName", Set.of("changed"))),
                     null);
 
             handler.clear();
 
-            connector.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
             latestSyncTokenForUser = handler.getLatestReceivedToken();
 
             assertTrue(handler.getDeleted().isEmpty());
@@ -407,25 +405,22 @@ public class USNSyncUserTestITCase extends AbstractTest {
             handler.clear();
 
             // check with updated token and without any modification
-            connector.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.ACCOUNT, latestSyncTokenForUser, handler, oob.build());
 
             assertTrue(handler.getDeleted().isEmpty());
             assertTrue(handler.getUpdated().isEmpty());
             // ----------------------------------
         } finally {
             if (uid12 != null) {
-                connector.delete(ObjectClass.ACCOUNT, uid12, null);
+                CONNECTOR.delete(ObjectClass.ACCOUNT, uid12, null);
             }
 
             if (uid11 != null) {
                 // user delete sync
-                conf.setRetrieveDeletedUser(true);
+                CONF.setRetrieveDeletedUser(true);
 
                 final ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
-                final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, conf);
-                // TODO: remove the line below when using ConnId >= 1.4.0.1
-                ((APIConfigurationImpl) impl).
-                        setConfigurationProperties(JavaClassProperties.createConfigurationProperties(conf));
+                final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, CONF);
 
                 final ConnectorFacade newConnector = factory.newInstance(impl);
 
@@ -440,7 +435,7 @@ public class USNSyncUserTestITCase extends AbstractTest {
                 assertFalse(handler.getDeleted().isEmpty());
                 assertTrue(handler.getDeleted().size() <= 2);
                 assertTrue(handler.getDeleted().get(0).getUid().getUidValue().
-                        startsWith(util.getEntryIDs("1").getValue()));
+                        startsWith(UTIL.getEntryIDs("1").getValue()));
                 assertNotNull(handler.getDeleted().get(0).getObject().getAttributeByName("sAMAccountName"));
             }
         }
@@ -450,10 +445,10 @@ public class USNSyncUserTestITCase extends AbstractTest {
     public void verifyObjectGUID() {
         // Ask just for objectGUID
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singleton("objectGUID"));
+        oob.setAttributesToGet(Set.of("objectGUID"));
 
-        final ConnectorObject object = connector.getObject(ObjectClass.ACCOUNT,
-                new Uid(util.getEntryIDs("4").getValue()), oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.ACCOUNT,
+                new Uid(UTIL.getEntryIDs("4").getValue()), oob.build());
 
         assertNotNull(object);
 
@@ -477,18 +472,19 @@ public class USNSyncUserTestITCase extends AbstractTest {
         configuration.setSyncStrategy(USNSyncStrategy.class.getName());
         configuration.setBaseContextsToSynchronize("CN=Users," + BASE_CONTEXT);
 
-        final String DN = "CN=" + util.getEntryIDs("5").getKey() + ",CN=Users," + configuration.getUserBaseContexts()[0];
+        final String dn = "CN=" + UTIL.getEntryIDs("5").getKey()
+                + ",CN=Users," + configuration.getUserBaseContexts()[0];
 
         final ADConnection connection = new ADConnection(configuration);
         final LdapContext ctx = connection.getInitialContext();
 
-        assertTrue(DirSyncUtils.verifyCustomFilter(ctx, DN, configuration));
+        assertTrue(DirSyncUtils.verifyCustomFilter(ctx, dn, configuration));
 
-        configuration.setAccountSearchFilter("(&(Objectclass=user)(cn=" + util.getEntryIDs("5").getKey() + "))");
-        assertTrue(DirSyncUtils.verifyCustomFilter(ctx, DN, configuration));
+        configuration.setAccountSearchFilter("(&(Objectclass=user)(cn=" + UTIL.getEntryIDs("5").getKey() + "))");
+        assertTrue(DirSyncUtils.verifyCustomFilter(ctx, dn, configuration));
 
-        configuration.setAccountSearchFilter("(&(Objectclass=user)(cn=" + util.getEntryIDs("6").getKey() + "))");
-        assertFalse(DirSyncUtils.verifyCustomFilter(ctx, DN, configuration));
+        configuration.setAccountSearchFilter("(&(Objectclass=user)(cn=" + UTIL.getEntryIDs("6").getKey() + "))");
+        assertFalse(DirSyncUtils.verifyCustomFilter(ctx, dn, configuration));
     }
 
     @Test
@@ -501,17 +497,15 @@ public class USNSyncUserTestITCase extends AbstractTest {
 
         final ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
         final APIConfiguration impl = TestHelpers.createTestConfiguration(ADConnector.class, confWithMembership);
-        ((APIConfigurationImpl) impl).
-                setConfigurationProperties(JavaClassProperties.createConfigurationProperties(confWithMembership));
 
         final ConnectorFacade newConnector = factory.newInstance(impl);
 
         List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
             AttributeBuilder.build("ldapGroups", "CN=GroupTestInFilter,CN=Users," + BASE_CONTEXT) });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.ACCOUNT,
-                new Uid(util.getEntryIDs("4").getValue()),
+                new Uid(UTIL.getEntryIDs("4").getValue()),
                 new HashSet<>(attrToReplace),
                 null);
 
@@ -523,7 +517,7 @@ public class USNSyncUserTestITCase extends AbstractTest {
 
         // Ask just for sAMAccountName
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singletonList("sAMAccountName"));
+        oob.setAttributesToGet(List.of("sAMAccountName"));
 
         newConnector.search(ObjectClass.ACCOUNT, null, handler, oob.build());
 

@@ -28,7 +28,7 @@ import org.identityconnectors.framework.spi.ConfigurationProperty;
 
 public final class ADConfiguration extends LdapConfiguration {
 
-    private final Log LOG = Log.getLog(ADConfiguration.class);
+    private final Log log = Log.getLog(ADConfiguration.class);
 
     private boolean retrieveDeletedUser = true;
 
@@ -49,7 +49,7 @@ public final class ADConfiguration extends LdapConfiguration {
     public static final String UCCP_FLAG = "userCannotChangePassword";
 
     public static final String PNE_FLAG = "passwordNeverExpires";
-    
+
     public static final String PNR_FLAG = "passwordNotRequired";
 
     public static final String CN_NAME = "CN";
@@ -71,9 +71,9 @@ public final class ADConfiguration extends LdapConfiguration {
     private String defaultAnyObjectContainer;
 
     private String[] groupBaseContexts = {};
-    
+
     private String[] userBaseContexts = {};
-    
+
     private String[] anyObjectBaseContexts = {};
 
     private String groupOwnerReferenceAttribute = "managedBy";
@@ -89,7 +89,7 @@ public final class ADConfiguration extends LdapConfiguration {
     public ADConfiguration() {
         super();
 
-        
+
         setAccountObjectClasses("top", "person", "organizationalPerson", "user");
         setAccountUserNameAttributes("sAMAccountName", "cn", "member", "userPrincipalName");
         setUidAttribute("sAMAccountName");
@@ -137,7 +137,7 @@ public final class ADConfiguration extends LdapConfiguration {
                 if (ADUtilities.isDN(membership)) {
                     this.memberships.add(membership.trim());
                 } else {
-                    LOG.warn("Skip membership! \"{0}\" is not a valid distinguished name (DN)", membership);
+                    log.warn("Skip membership! \"{0}\" is not a valid distinguished name (DN)", membership);
                 }
             }
         }

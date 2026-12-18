@@ -57,19 +57,19 @@ public class SyncGroupTestITCase extends GroupTest {
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
         oob.setAttributesToGet(Arrays.asList(new String[] { "sAMAccountName", "member" }));
 
-        SyncToken token = connector.getLatestSyncToken(ObjectClass.GROUP);
+        SyncToken token = CONNECTOR.getLatestSyncToken(ObjectClass.GROUP);
 
         // ----------------------------------
         // check sync without modification and deleted groups (token: null)
         // ----------------------------------
-        connector.sync(ObjectClass.GROUP, token, handler, oob.build());
+        CONNECTOR.sync(ObjectClass.GROUP, token, handler, oob.build());
 
         assertTrue(handler.getDeleted().isEmpty());
         assertTrue(handler.getUpdated().isEmpty());
 
         handler.clear();
 
-        final Map.Entry<String, String> ids11 = util.getEntryIDs("11");
+        final Map.Entry<String, String> ids11 = UTIL.getEntryIDs("11");
 
         Uid uid11 = null;
         Uid groupTestFor11 = null;
@@ -79,12 +79,12 @@ public class SyncGroupTestITCase extends GroupTest {
             // check sync with new group (token updated)
             // ----------------------------------
             // group added sync
-            uid11 = connector.create(ObjectClass.GROUP, util.getSimpleProfile(ids11), null);
+            uid11 = CONNECTOR.create(ObjectClass.GROUP, UTIL.getSimpleProfile(ids11), null);
 
-            connector.sync(ObjectClass.GROUP, token, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, token, handler, oob.build());
             token = handler.getLatestReceivedToken();
 
-            // group related to uid11 memberOf (it doesn't match the filter) 
+            // group related to uid11 memberOf (it doesn't match the filter)
             assertEquals(0, handler.getDeleted().size());
 
             // group and memberships (update from member update of GroupTestInFilter and the group itself) creation
@@ -111,7 +111,7 @@ public class SyncGroupTestITCase extends GroupTest {
             handler.clear();
 
             // check with updated token and without any modification
-            connector.sync(ObjectClass.GROUP, token, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, token, handler, oob.build());
             token = handler.getLatestReceivedToken();
 
             assertTrue(handler.getDeleted().isEmpty());
@@ -137,7 +137,7 @@ public class SyncGroupTestITCase extends GroupTest {
 
             handler.clear();
 
-            connector.sync(ObjectClass.GROUP, token, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, token, handler, oob.build());
             token = handler.getLatestReceivedToken();
 
             assertFalse(handler.getDeleted().isEmpty());
@@ -150,7 +150,7 @@ public class SyncGroupTestITCase extends GroupTest {
             };
 
             try {
-                ctx.modifyAttributes(util.getEntryDN(util.getEntryIDs("InFilter").getKey(), ObjectClass.GROUP), mod);
+                ctx.modifyAttributes(UTIL.getEntryDN(UTIL.getEntryIDs("InFilter").getKey(), ObjectClass.GROUP), mod);
             } catch (NamingException e) {
                 LOG.error(e, "Error adding membership for newMemberFor11");
                 fail();
@@ -158,10 +158,10 @@ public class SyncGroupTestITCase extends GroupTest {
 
             handler.clear();
 
-            connector.sync(ObjectClass.GROUP, token, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, token, handler, oob.build());
             token = handler.getLatestReceivedToken();
 
-            // group related to uid11 memberOf (it doesn't match the filter) 
+            // group related to uid11 memberOf (it doesn't match the filter)
             assertEquals(0, handler.getDeleted().size());
 
             // group in
@@ -178,7 +178,7 @@ public class SyncGroupTestITCase extends GroupTest {
             };
 
             try {
-                ctx.modifyAttributes(util.getEntryDN(util.getEntryIDs("InFilter").getKey(), ObjectClass.GROUP), mod);
+                ctx.modifyAttributes(UTIL.getEntryDN(UTIL.getEntryIDs("InFilter").getKey(), ObjectClass.GROUP), mod);
             } catch (NamingException e) {
                 LOG.error(e, "Error adding membership for GroupTestFor11");
                 fail();
@@ -186,7 +186,7 @@ public class SyncGroupTestITCase extends GroupTest {
 
             handler.clear();
 
-            connector.sync(ObjectClass.GROUP, token, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, token, handler, oob.build());
             token = handler.getLatestReceivedToken();
 
             assertEquals(1, handler.getDeleted().size());
@@ -200,7 +200,7 @@ public class SyncGroupTestITCase extends GroupTest {
             };
 
             try {
-                ctx.modifyAttributes(util.getEntryDN(util.getEntryIDs("InFilter").getKey(), ObjectClass.GROUP), mod);
+                ctx.modifyAttributes(UTIL.getEntryDN(UTIL.getEntryIDs("InFilter").getKey(), ObjectClass.GROUP), mod);
             } catch (NamingException e) {
                 LOG.error(e, "Error adding membership for newMemberFor11");
                 assert (false);
@@ -213,18 +213,18 @@ public class SyncGroupTestITCase extends GroupTest {
             handler.clear();
 
             Map.Entry<String, String> ids = new AbstractMap.SimpleEntry<>("grptmp", "grptmp");
-            final Uid uid = connector.create(ObjectClass.GROUP, util.getSimpleProfile(ids), null);
+            final Uid uid = CONNECTOR.create(ObjectClass.GROUP, UTIL.getSimpleProfile(ids), null);
             assertNotNull(uid);
 
-            connector.sync(ObjectClass.GROUP, token, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, token, handler, oob.build());
             token = handler.getLatestReceivedToken();
 
             assertFalse(handler.getDeleted().isEmpty());
             assertEquals(2, handler.getUpdated().size());
 
-            ctx.destroySubcontext(new LdapName(util.getEntryDN(ids.getKey(), ObjectClass.GROUP)));
+            ctx.destroySubcontext(new LdapName(UTIL.getEntryDN(ids.getKey(), ObjectClass.GROUP)));
 
-            connector.sync(ObjectClass.GROUP, token, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, token, handler, oob.build());
             token = handler.getLatestReceivedToken();
 
             // always returned
@@ -237,14 +237,14 @@ public class SyncGroupTestITCase extends GroupTest {
             fail();
         } finally {
             assertNotNull(uid11);
-            connector.delete(ObjectClass.GROUP, uid11, null);
+            CONNECTOR.delete(ObjectClass.GROUP, uid11, null);
 
             assertNotNull(groupTestFor11);
-            connector.delete(ObjectClass.GROUP, groupTestFor11, null);
+            CONNECTOR.delete(ObjectClass.GROUP, groupTestFor11, null);
 
             handler.clear();
 
-            connector.sync(ObjectClass.GROUP, token, handler, oob.build());
+            CONNECTOR.sync(ObjectClass.GROUP, token, handler, oob.build());
 
             assertEquals(2, handler.getDeleted().size());
             // removing member -> change on group is catched

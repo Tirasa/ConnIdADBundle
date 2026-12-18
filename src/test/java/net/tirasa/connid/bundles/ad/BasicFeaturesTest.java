@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 
 public class BasicFeaturesTest {
 
-    private static ADConnector connector;
+    private static ADConnector CONNECTOR;
 
     @BeforeAll
     public static void init() {
@@ -54,23 +54,23 @@ public class BasicFeaturesTest {
                 "cn=groupB,cn=group,o=isp",
                 "cn=groupC,cn=group,o=isp");
 
-        connector = new ADConnector();
-        connector.init(conf);
+        CONNECTOR = new ADConnector();
+        CONNECTOR.init(conf);
     }
 
     @Test
     public void checkConfiguration() {
-        assertNotNull(connector);
-        assertNotNull(connector.getConfiguration());
-        connector.getConfiguration().validate();
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONNECTOR.getConfiguration());
+        CONNECTOR.getConfiguration().validate();
     }
 
     @Test
     public void createLdapFilter() {
-        assertNotNull(connector);
-        assertNotNull(connector.getConfiguration());
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONNECTOR.getConfiguration());
 
-        final String filter = DirSyncUtils.createLdapUFilter((ADConfiguration) connector.getConfiguration());
+        final String filter = DirSyncUtils.createLdapUFilter((ADConfiguration) CONNECTOR.getConfiguration());
 
         assertNotNull(filter);
         assertFalse(filter.isEmpty());
@@ -89,12 +89,12 @@ public class BasicFeaturesTest {
 
     @Test
     public void createDirSyncFilter() {
-        assertNotNull(connector);
-        assertNotNull(connector.getConfiguration());
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONNECTOR.getConfiguration());
 
-        final ADConnection connection = new ADConnection((ADConfiguration) connector.getConfiguration());
+        final ADConnection connection = new ADConnection((ADConfiguration) CONNECTOR.getConfiguration());
         final ADUtilities utils = new ADUtilities(connection);
-        final String filter = DirSyncUtils.createDirSyncUFilter((ADConfiguration) connector.getConfiguration(), utils);
+        final String filter = DirSyncUtils.createDirSyncUFilter((ADConfiguration) CONNECTOR.getConfiguration(), utils);
 
         assertNotNull(filter);
         assertFalse(filter.isEmpty());

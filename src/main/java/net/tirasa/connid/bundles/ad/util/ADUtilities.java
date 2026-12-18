@@ -19,13 +19,13 @@ import static net.tirasa.connid.bundles.ad.ADConfiguration.PNE_FLAG;
 import static net.tirasa.connid.bundles.ad.ADConfiguration.PNR_FLAG;
 import static net.tirasa.connid.bundles.ad.ADConfiguration.PRIMARY_GROUP_DN_NAME;
 import static net.tirasa.connid.bundles.ad.ADConfiguration.UCCP_FLAG;
+import static net.tirasa.connid.bundles.ad.ADConnector.ADDS2012_ATTRIBUTES_TO_BE_REMOVED;
 import static net.tirasa.connid.bundles.ad.ADConnector.OBJECTGUID;
 import static net.tirasa.connid.bundles.ad.ADConnector.OBJECTSID;
 import static net.tirasa.connid.bundles.ad.ADConnector.PRIMARYGROUPID;
 import static net.tirasa.connid.bundles.ad.ADConnector.SDDL_ATTR;
 import static net.tirasa.connid.bundles.ad.ADConnector.UACCONTROL_ATTR;
 import static net.tirasa.connid.bundles.ad.ADConnector.UF_ACCOUNTDISABLE;
-import static net.tirasa.connid.bundles.ad.ADConnector.ADDS2012_ATTRIBUTES_TO_BE_REMOVED;
 import static net.tirasa.connid.bundles.ad.ADConnector.UF_DONT_EXPIRE_PASSWD;
 import static net.tirasa.connid.bundles.ad.ADConnector.UF_PASSWD_NOTREQD;
 import static net.tirasa.connid.bundles.ldap.commons.LdapUtil.escapeAttrValue;
@@ -87,7 +87,7 @@ import org.identityconnectors.framework.common.objects.Uid;
 
 public class ADUtilities {
 
-    private final static Log LOG = Log.getLog(ADUtilities.class);
+    private static final Log LOG = Log.getLog(ADUtilities.class);
 
     private final ADConnection connection;
 
@@ -140,8 +140,8 @@ public class ADUtilities {
             final SID groupSID = getPrimaryGroupSID(SID.parse((byte[]) objectSID.get()),
                     NumberFacility.getUIntBytes(Long.parseLong(primaryGroupID.get().toString())));
 
-            final Set<SearchResult> res = basicLdapSearch(String.format(
-                    "(&(objectclass=group)(%s=%s))", OBJECTSID, Hex.getEscaped(groupSID.toByteArray())),
+            final Set<SearchResult> res = basicLdapSearch(
+                    "(&(objectclass=group)(%s=%s))".formatted(OBJECTSID, Hex.getEscaped(groupSID.toByteArray())),
                     ((ADConfiguration) connection.getConfiguration()).getGroupBaseContexts());
 
             if (res == null || res.isEmpty()) {
@@ -185,7 +185,7 @@ public class ADUtilities {
         if (oclass.is(ObjectClass.GROUP_NAME) && result.contains(memberships)) {
             // AD specific, for checking wether a user is enabled or not
             result.remove(memberships);
-            result.add(String.format("%s;range=%d-%d", memberships, 0, 999));
+            result.add("%s;range=%d-%d".formatted(memberships, 0, 999));
         }
         // -------------------------------------------------
 
@@ -200,7 +200,7 @@ public class ADUtilities {
             result.add(SDDL_ATTR);
         }
 
-        // Required attribute for 
+        // Required attribute for
         if (result.contains(LdapConstants.LDAP_GROUPS_NAME)) {
             result.add(OBJECTSID);
             result.add(PRIMARYGROUPID);
@@ -211,7 +211,7 @@ public class ADUtilities {
 
     private void removeNonReadableAttributes(final Set<String> attributes, final ObjectClass oclass) {
         // Since the groups attributes are fake attributes, we don't want to
-        // send them to LdapSchema. This, for example, avoid an 
+        // send them to LdapSchema. This, for example, avoid an
         // (unlikely) conflict with a custom attribute defined in the server
         // schema.
         boolean ldapGroups = attributes.remove(LdapConstants.LDAP_GROUPS_NAME);
@@ -378,14 +378,14 @@ public class ADUtilities {
                 }
                 attribute = AttributeBuilder.build(PRIMARY_GROUP_DN_NAME, pgDN);
             } else if (oclass.is(ObjectClass.GROUP_NAME)
-                    && String.format("%s;range=%d-%d", connection.getConfiguration().
+                    && "%s;range=%d-%d".formatted(connection.getConfiguration().
                             getGroupMemberAttribute(), 0, 999).equalsIgnoreCase(attributeName)) {
 
                 // loop on membership ranges and populate member attribute
                 final String membAttrPrefix = connection.getConfiguration().getGroupMemberAttribute();
 
                 // search for less than 1k memberships
-                String membAttrName = String.format("%s;range=0-*", membAttrPrefix);
+                String membAttrName = "%s;range=0-*".formatted(membAttrPrefix);
                 attribute = connection.getSchema().createAttribute(oclass, membAttrName, entry, true);
 
                 final ArrayList<Object> values = new ArrayList<>(attribute.getValue());
@@ -394,16 +394,16 @@ public class ADUtilities {
                     // loop among ranges
                     int start = 0;
                     int end = 999;
-                    membAttrName = String.format("%s;range=%d-%d", membAttrPrefix, start, end);
+                    membAttrName = "%s;range=%d-%d".formatted(membAttrPrefix, start, end);
                     attribute = connection.getSchema().createAttribute(oclass, membAttrName, entry, true);
 
                     values.addAll(attribute.getValue());
 
                     boolean theEnd = CollectionUtil.isEmpty(attribute.getValue());
-                    while (!theEnd) { // more than 1 page ....    
+                    while (!theEnd) { // more than 1 page ....
                         start += 1000;
                         end += 1000;
-                        membAttrName = String.format("%s;range=%d-%d", membAttrPrefix, start, end);
+                        membAttrName = "%s;range=%d-%d".formatted(membAttrPrefix, start, end);
                         Attributes membAttrs = getAttributes(entry.getDN().toString(), membAttrName);
 
                         if (membAttrs == null || membAttrs.size() <= 0) {
@@ -411,7 +411,7 @@ public class ADUtilities {
                         } else {
                             javax.naming.directory.Attribute membAttr = membAttrs.getAll().next();
                             theEnd = membAttr.getID().equalsIgnoreCase(
-                                    String.format("%s;range=%d-*", membAttrPrefix, start));
+                                    "%s;range=%d-*".formatted(membAttrPrefix, start));
 
                             final NamingEnumeration<?> ne = membAttr.getAll();
                             while (ne.hasMore()) {

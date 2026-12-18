@@ -19,7 +19,9 @@ import javax.naming.NamingEnumeration;
 import javax.naming.NamingException;
 import javax.naming.directory.SearchControls;
 import javax.naming.directory.SearchResult;
+import javax.naming.ldap.Control;
 import javax.naming.ldap.LdapContext;
+import net.tirasa.adsddl.ntsd.controls.DirSyncControl;
 import net.tirasa.connid.bundles.ad.ADConfiguration;
 import net.tirasa.connid.bundles.ad.ADConnector;
 import net.tirasa.connid.bundles.ldap.search.LdapInternalSearch;
@@ -27,9 +29,12 @@ import org.identityconnectors.common.StringUtil;
 import org.identityconnectors.common.logging.Log;
 import org.identityconnectors.framework.spi.AbstractConfiguration;
 
-public class DirSyncUtils {
+public final class DirSyncUtils {
 
     private static final Log LOG = Log.getLog(DirSyncUtils.class);
+
+    private DirSyncUtils() {
+    }
 
     public static String createDirSyncUFilter(final ADConfiguration conf, final ADUtilities utils) {
 
@@ -187,5 +192,68 @@ public class DirSyncUtils {
 
     private static String getFilter(final AbstractConfiguration conf) {
         return ((ADConfiguration) conf).getAccountSearchFilter();
+    }
+
+    /**
+     * Extract the cookie from the DirSync response control, without relying on internal JDK classes.
+     *
+     * @param control LDAP response control.
+     * @return the DirSync cookie, or {@code null} if the supplied control is not a DirSync response control
+     *         with cookie.
+     */
+    public static byte[] getDirSyncCookie(final Control control) {
+        if (control == null || !DirSyncControl.OID.equals(control.getID())) {
+            return null;
+        }
+
+        final byte[] encodedValue = control.getEncodedValue();
+        if (encodedValue == null || encodedValue.length == 0) {
+            return null;
+        }
+
+        try {
+            final int[] offset = { 0 };
+
+            // SEQUENCE { INTEGER flags, INTEGER maxReturnLength, OCTET STRING cookie }
+            if ((encodedValue[offset[0]++] & 0xFF) != 0x30) {
+                return null;
+            }
+            readLength(encodedValue, offset);
+
+            for (int i = 0; i < 2; i++) {
+                if ((encodedValue[offset[0]++] & 0xFF) != 0x02) {
+                    return null;
+                }
+                final int valueLength = readLength(encodedValue, offset);
+                offset[0] += valueLength;
+            }
+
+            if ((encodedValue[offset[0]++] & 0xFF) != 0x04) {
+                return null;
+            }
+            final int cookieLength = readLength(encodedValue, offset);
+            if (cookieLength == 0) {
+                return null;
+            }
+
+            final byte[] cookie = new byte[cookieLength];
+            System.arraycopy(encodedValue, offset[0], cookie, 0, cookieLength);
+            return cookie;
+        } catch (ArrayIndexOutOfBoundsException e) {
+            LOG.warn(e, "Malformed DirSync response control");
+            return null;
+        }
+    }
+
+    private static int readLength(final byte[] data, final int[] offset) {
+        int length = data[offset[0]++] & 0xFF;
+        if ((length & 0x80) != 0) {
+            final int numBytes = length & 0x7F;
+            length = 0;
+            for (int i = 0; i < numBytes; i++) {
+                length = (length << 8) | (data[offset[0]++] & 0xFF);
+            }
+        }
+        return length;
     }
 }

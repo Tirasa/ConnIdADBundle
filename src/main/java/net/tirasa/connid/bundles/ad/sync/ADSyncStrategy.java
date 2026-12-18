@@ -15,7 +15,6 @@
  */
 package net.tirasa.connid.bundles.ad.sync;
 
-import com.sun.jndi.ldap.ctl.DirSyncResponseControl;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -30,8 +29,8 @@ import javax.naming.directory.SearchControls;
 import javax.naming.directory.SearchResult;
 import javax.naming.ldap.Control;
 import javax.naming.ldap.LdapContext;
-import net.tirasa.adsddl.ntsd.controls.SDFlagsControl;
 import net.tirasa.adsddl.ntsd.controls.DirSyncControl;
+import net.tirasa.adsddl.ntsd.controls.SDFlagsControl;
 import net.tirasa.adsddl.ntsd.utils.GUID;
 import net.tirasa.connid.bundles.ad.ADConfiguration;
 import net.tirasa.connid.bundles.ad.ADConnection;
@@ -42,7 +41,6 @@ import net.tirasa.connid.bundles.ad.util.DirSyncUtils;
 import net.tirasa.connid.bundles.ldap.schema.LdapSchema;
 import net.tirasa.connid.bundles.ldap.search.LdapInternalSearch;
 import net.tirasa.connid.bundles.ldap.sync.LdapSyncStrategy;
-
 import org.identityconnectors.common.StringUtil;
 import org.identityconnectors.common.logging.Log;
 import org.identityconnectors.framework.common.exceptions.ConnectorException;
@@ -109,9 +107,9 @@ public class ADSyncStrategy implements LdapSyncStrategy {
                         }
 
                         for (Control rspCtl : rspCtls) {
-                            if (rspCtl instanceof DirSyncResponseControl) {
-                                DirSyncResponseControl dirSyncRspCtl = (DirSyncResponseControl) rspCtl;
-                                latestSyncToken = new SyncToken(dirSyncRspCtl.getCookie());
+                            final byte[] cookie = DirSyncUtils.getDirSyncCookie(rspCtl);
+                            if (cookie != null) {
+                                latestSyncToken = new SyncToken(cookie);
                             }
                         }
 
@@ -253,9 +251,9 @@ public class ADSyncStrategy implements LdapSyncStrategy {
             if (rspCtls != null) {
 
                 for (Control rspCtl : rspCtls) {
-                    if (rspCtl instanceof DirSyncResponseControl) {
-                        DirSyncResponseControl dirSyncRspCtl = (DirSyncResponseControl) rspCtl;
-                        latestSyncToken = new SyncToken(dirSyncRspCtl.getCookie());
+                    final byte[] cookie = DirSyncUtils.getDirSyncCookie(rspCtl);
+                    if (cookie != null) {
+                        latestSyncToken = new SyncToken(cookie);
                     }
                 }
 
@@ -614,7 +612,8 @@ public class ADSyncStrategy implements LdapSyncStrategy {
             String userDN = sr.getNameInNamespace();
 
             handleEntry(
-                    ctx, LdapSchema.ANY_OBJECT_CLASS, userDN, conf.getAnyObjectSearchFilter(), handler, token, conf, attrsToGet);
+                    ctx, LdapSchema.ANY_OBJECT_CLASS, userDN, conf.getAnyObjectSearchFilter(),
+                    handler, token, conf, attrsToGet);
 
             ctx.setRequestControls(null);
         }

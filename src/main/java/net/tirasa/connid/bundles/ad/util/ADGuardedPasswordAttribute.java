@@ -16,16 +16,13 @@
 package net.tirasa.connid.bundles.ad.util;
 
 import java.nio.charset.Charset;
-
 import java.util.List;
 import javax.naming.directory.BasicAttribute;
-
+import net.tirasa.connid.bundles.ldap.schema.GuardedPasswordAttribute;
 import org.identityconnectors.common.logging.Log;
 import org.identityconnectors.common.security.GuardedString;
 import org.identityconnectors.framework.common.objects.Attribute;
 import org.identityconnectors.framework.common.objects.OperationalAttributes;
-
-import net.tirasa.connid.bundles.ldap.schema.GuardedPasswordAttribute;
 
 public abstract class ADGuardedPasswordAttribute extends GuardedPasswordAttribute {
 

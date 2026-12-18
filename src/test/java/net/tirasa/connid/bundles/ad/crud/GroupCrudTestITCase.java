@@ -28,7 +28,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -63,7 +62,7 @@ public class GroupCrudTestITCase extends GroupTest {
 
     @Test
     public void search() {
-        final Map.Entry<String, String> ids = util.getEntryIDs("1");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("1");
 
         // create filter
         final Filter filter = FilterBuilder.equalTo(AttributeBuilder.build("sAMAccountName", ids.getValue()));
@@ -74,12 +73,12 @@ public class GroupCrudTestITCase extends GroupTest {
 
         // create options for returning attributes
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singleton("sAMAccountName"));
+        oob.setAttributesToGet(Set.of("sAMAccountName"));
 
-        connector.search(ObjectClass.GROUP, filter, handler, oob.build());
+        CONNECTOR.search(ObjectClass.GROUP, filter, handler, oob.build());
 
         assertEquals(1, results.size());
-        assertEquals(Collections.singletonList(ids.getValue()), results.get(0).getValue());
+        assertEquals(List.of(ids.getValue()), results.get(0).getValue());
     }
 
     @Test
@@ -90,18 +89,18 @@ public class GroupCrudTestITCase extends GroupTest {
 
         // create options for returning attributes
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singleton("sAMAccountName"));
+        oob.setAttributesToGet(Set.of("sAMAccountName"));
 
-        connector.search(ObjectClass.GROUP, null, handler, oob.build());
+        CONNECTOR.search(ObjectClass.GROUP, null, handler, oob.build());
 
         assertEquals(11, results.size());
 
         final Map.Entry<String, String> ids = new AbstractMap.SimpleEntry<>("grptmp", "grptmp");
-        final Uid uid = connector.create(ObjectClass.GROUP, util.getSimpleProfile(ids), null);
+        final Uid uid = CONNECTOR.create(ObjectClass.GROUP, UTIL.getSimpleProfile(ids), null);
         assertNotNull(uid);
 
         results.clear();
-        connector.search(ObjectClass.GROUP, null, handler, oob.build());
+        CONNECTOR.search(ObjectClass.GROUP, null, handler, oob.build());
 
         assertEquals(11, results.size());
 
@@ -109,7 +108,7 @@ public class GroupCrudTestITCase extends GroupTest {
             final ADConfiguration configuration = getSimpleConf(PROP);
             final ADConnection connection = new ADConnection(configuration);
             final LdapContext ctx = connection.getInitialContext();
-            ctx.destroySubcontext(new LdapName(util.getEntryDN(ids.getKey(), ObjectClass.GROUP)));
+            ctx.destroySubcontext(new LdapName(UTIL.getEntryDN(ids.getKey(), ObjectClass.GROUP)));
         } catch (Exception e) {
             fail();
         }
@@ -117,13 +116,13 @@ public class GroupCrudTestITCase extends GroupTest {
 
     @Test
     public void read() {
-        final Map.Entry<String, String> ids = util.getEntryIDs("2");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("2");
 
         // Ask just for sAMAccountName
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singleton("sAMAccountName"));
+        oob.setAttributesToGet(Set.of("sAMAccountName"));
 
-        final ConnectorObject object = connector.getObject(ObjectClass.GROUP, new Uid(ids.getValue()), oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.GROUP, new Uid(ids.getValue()), oob.build());
 
         assertNotNull(object);
         assertNotNull(object.getAttributes());
@@ -131,30 +130,30 @@ public class GroupCrudTestITCase extends GroupTest {
         // Returned attributes: sAMAccountName, NAME and UID
         assertEquals(3, object.getAttributes().size());
         assertNotNull(object.getAttributeByName("sAMAccountName"));
-        assertEquals(Collections.singletonList(ids.getValue()), object.getAttributeByName("sAMAccountName").getValue());
+        assertEquals(List.of(ids.getValue()), object.getAttributeByName("sAMAccountName").getValue());
     }
 
     @Test
     public void create() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("11");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("11");
 
-        assertNull(connector.getObject(ObjectClass.GROUP, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.GROUP, new Uid(ids.getValue()), null));
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids);
 
-        final Uid uid = connector.create(ObjectClass.GROUP, attributes, null);
+        final Uid uid = CONNECTOR.create(ObjectClass.GROUP, attributes, null);
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
         // Ask just for memberOf
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singleton("member"));
+        oob.setAttributesToGet(Set.of("member"));
 
         // retrieve created object
-        final ConnectorObject object = connector.getObject(ObjectClass.GROUP, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.GROUP, uid, oob.build());
 
         // check for memberOf attribute
         assertNotNull(object);
@@ -166,34 +165,34 @@ public class GroupCrudTestITCase extends GroupTest {
         assertEquals(ids.getValue(), object.getUid().getUidValue());
 
         assertEquals(
-                util.getEntryDN(ids.getKey(), ObjectClass.GROUP).toLowerCase(),
+                UTIL.getEntryDN(ids.getKey(), ObjectClass.GROUP).toLowerCase(),
                 object.getName().getNameValue().toLowerCase());
 
-        connector.delete(ObjectClass.GROUP, uid, null);
-        assertNull(connector.getObject(ObjectClass.GROUP, uid, null));
+        CONNECTOR.delete(ObjectClass.GROUP, uid, null);
+        assertNull(CONNECTOR.getObject(ObjectClass.GROUP, uid, null));
     }
 
     @Test
     public void createWithoutDN() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("nodn11");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("nodn11");
 
-        assertNull(connector.getObject(ObjectClass.GROUP, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.GROUP, new Uid(ids.getValue()), null));
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids, false);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids, false);
 
-        final Uid uid = connector.create(ObjectClass.GROUP, attributes, null);
+        final Uid uid = CONNECTOR.create(ObjectClass.GROUP, attributes, null);
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
         // Ask just for memberOf
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singleton("member"));
+        oob.setAttributesToGet(Set.of("member"));
 
         // retrieve created object
-        final ConnectorObject object = connector.getObject(ObjectClass.GROUP, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.GROUP, uid, oob.build());
 
         // check for memberOf attribute
         assertNotNull(object);
@@ -206,25 +205,25 @@ public class GroupCrudTestITCase extends GroupTest {
         assertEquals(ids.getValue(), object.getUid().getUidValue());
 
         assertEquals(
-                util.getEntryDN(ids.getKey(), ObjectClass.GROUP).toLowerCase(),
+                UTIL.getEntryDN(ids.getKey(), ObjectClass.GROUP).toLowerCase(),
                 object.getName().getNameValue().toLowerCase());
 
-        connector.delete(ObjectClass.GROUP, uid, null);
-        assertNull(connector.getObject(ObjectClass.GROUP, uid, null));
+        CONNECTOR.delete(ObjectClass.GROUP, uid, null);
+        assertNull(CONNECTOR.getObject(ObjectClass.GROUP, uid, null));
     }
 
     @Test
     public void checkLdapGroups() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
         String baseContext = PROP.getProperty("baseContext");
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("20");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("20");
 
-        assertNull(connector.getObject(ObjectClass.GROUP, new Uid(ids.getValue()), null));
+        assertNull(CONNECTOR.getObject(ObjectClass.GROUP, new Uid(ids.getValue()), null));
 
-        final Set<Attribute> attributes = util.getSimpleProfile(ids, false);
+        final Set<Attribute> attributes = UTIL.getSimpleProfile(ids, false);
 
         final Attribute ldapGroups = AttributeUtil.find("ldapGroups", attributes);
         attributes.remove(ldapGroups);
@@ -242,7 +241,7 @@ public class GroupCrudTestITCase extends GroupTest {
 
         attributes.add(AttributeBuilder.build("ldapGroups", groupsToBeAdded));
 
-        Uid uid = connector.create(ObjectClass.GROUP, attributes, null);
+        Uid uid = CONNECTOR.create(ObjectClass.GROUP, attributes, null);
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
@@ -251,7 +250,7 @@ public class GroupCrudTestITCase extends GroupTest {
         oob.setAttributesToGet("memberOf", "ldapGroups");
 
         // retrieve created object
-        ConnectorObject object = connector.getObject(ObjectClass.GROUP, uid, oob.build());
+        ConnectorObject object = CONNECTOR.getObject(ObjectClass.GROUP, uid, oob.build());
 
         // check for memberOf attribute
         assertNotNull(object);
@@ -269,7 +268,7 @@ public class GroupCrudTestITCase extends GroupTest {
             "CN=Schema Admins,CN=Users," + baseContext,
             "CN=GroupTestInFilter,CN=Users," + baseContext) });
 
-        uid = connector.update(
+        uid = CONNECTOR.update(
                 ObjectClass.GROUP,
                 uid,
                 new HashSet<>(attrToReplace),
@@ -278,7 +277,7 @@ public class GroupCrudTestITCase extends GroupTest {
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
-        object = connector.getObject(ObjectClass.GROUP, uid, oob.build());
+        object = CONNECTOR.getObject(ObjectClass.GROUP, uid, oob.build());
 
         assertFalse(object.getAttributeByName("ldapGroups").getValue().contains(
                 "CN=Cert Publishers,CN=Users," + baseContext));
@@ -290,7 +289,7 @@ public class GroupCrudTestITCase extends GroupTest {
             "CN=Cert Publishers,CN=Users," + baseContext,
             "CN=GroupTestInFilter,CN=Users," + baseContext) });
 
-        uid = connector.update(
+        uid = CONNECTOR.update(
                 ObjectClass.GROUP,
                 uid,
                 new HashSet<>(attrToReplace),
@@ -299,35 +298,35 @@ public class GroupCrudTestITCase extends GroupTest {
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
-        object = connector.getObject(ObjectClass.GROUP, uid, oob.build());
+        object = CONNECTOR.getObject(ObjectClass.GROUP, uid, oob.build());
 
         assertTrue(object.getAttributeByName("ldapGroups").getValue().contains(
                 "CN=Cert Publishers,CN=Users," + baseContext));
         assertTrue(object.getAttributeByName("ldapGroups").getValue().contains(
                 "CN=Schema Admins,CN=Users," + baseContext));
 
-        connector.delete(ObjectClass.GROUP, uid, null);
-        assertNull(connector.getObject(ObjectClass.GROUP, uid, null));
+        CONNECTOR.delete(ObjectClass.GROUP, uid, null);
+        assertNull(CONNECTOR.getObject(ObjectClass.GROUP, uid, null));
     }
 
     @Test
     public void update() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("3");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("3");
 
         // Ask just for sAMAccountName
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singleton("description"));
+        oob.setAttributesToGet(Set.of("description"));
 
-        ConnectorObject object = connector.getObject(ObjectClass.GROUP, new Uid(ids.getValue()), oob.build());
+        ConnectorObject object = CONNECTOR.getObject(ObjectClass.GROUP, new Uid(ids.getValue()), oob.build());
         assertNotNull(object);
 
         final List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
             AttributeBuilder.build("description", "a new description") });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.GROUP,
                 new Uid(ids.getValue()),
                 new HashSet<>(attrToReplace),
@@ -336,7 +335,7 @@ public class GroupCrudTestITCase extends GroupTest {
         assertNotNull(uid);
         assertEquals(ids.getValue(), uid.getUidValue());
 
-        object = connector.getObject(ObjectClass.GROUP, uid, oob.build());
+        object = CONNECTOR.getObject(ObjectClass.GROUP, uid, oob.build());
 
         assertNotNull(object);
         assertNotNull(object.getAttributes());
@@ -344,21 +343,21 @@ public class GroupCrudTestITCase extends GroupTest {
         assertEquals(3, object.getAttributes().size());
         assertNotNull(object.getAttributeByName("description"));
         assertEquals(
-                Collections.singletonList("a new description"), object.getAttributeByName("description").getValue());
+                List.of("a new description"), object.getAttributeByName("description").getValue());
     }
 
     @Test
     public void rename() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("5");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("5");
 
-        final String DN = util.getEntryDN(ids.getKey() + "-new", ObjectClass.GROUP);
+        final String dn = UTIL.getEntryDN(ids.getKey() + "-new", ObjectClass.GROUP);
 
-        final List<Attribute> attrToReplace = Arrays.asList(new Attribute[] { AttributeBuilder.build(Name.NAME, DN) });
+        final List<Attribute> attrToReplace = Arrays.asList(new Attribute[] { AttributeBuilder.build(Name.NAME, dn) });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.GROUP, new Uid(ids.getValue()), new HashSet<>(attrToReplace), null);
 
         assertNotNull(uid);
@@ -366,27 +365,27 @@ public class GroupCrudTestITCase extends GroupTest {
 
         // Ask just for sAMAccountName
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singleton("member"));
+        oob.setAttributesToGet(Set.of("member"));
 
-        final ConnectorObject object = connector.getObject(ObjectClass.GROUP, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.GROUP, uid, oob.build());
 
         // Returned attributes: NAME and UID
         assertEquals(3, object.getAttributes().size());
         assertFalse(object.getAttributeByName("member").getValue().isEmpty());
-        assertTrue(DN.equalsIgnoreCase(object.getName().getNameValue()));
+        assertTrue(dn.equalsIgnoreCase(object.getName().getNameValue()));
     }
 
     @Test
     public void noRenameWithTheSameCN() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("6");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("6");
 
         final List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
             AttributeBuilder.build(Name.NAME, ids.getKey()) });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.GROUP, new Uid(ids.getValue()), new HashSet<>(attrToReplace), null);
 
         assertNotNull(uid);
@@ -394,28 +393,28 @@ public class GroupCrudTestITCase extends GroupTest {
 
         // Ask just for sAMAccountName
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singleton("member"));
+        oob.setAttributesToGet(Set.of("member"));
 
-        final ConnectorObject object = connector.getObject(ObjectClass.GROUP, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.GROUP, uid, oob.build());
 
         // Returned attributes: memberOf, NAME and UID
         assertEquals(3, object.getAttributes().size());
         assertFalse(object.getAttributeByName("member").getValue().isEmpty());
 
-        assertTrue(util.getEntryDN(ids.getKey(), ObjectClass.GROUP).equalsIgnoreCase(object.getName().getNameValue()));
+        assertTrue(UTIL.getEntryDN(ids.getKey(), ObjectClass.GROUP).equalsIgnoreCase(object.getName().getNameValue()));
     }
 
     @Test
     public void noRenameWithTheSameDN() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("6");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("6");
 
         final List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
-            AttributeBuilder.build(Name.NAME, util.getEntryDN(ids.getKey(), ObjectClass.GROUP)) });
+            AttributeBuilder.build(Name.NAME, UTIL.getEntryDN(ids.getKey(), ObjectClass.GROUP)) });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.GROUP, new Uid(ids.getValue()), new HashSet<>(attrToReplace), null);
 
         assertNotNull(uid);
@@ -423,28 +422,28 @@ public class GroupCrudTestITCase extends GroupTest {
 
         // Ask just for sAMAccountName
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
-        oob.setAttributesToGet(Collections.singleton("member"));
+        oob.setAttributesToGet(Set.of("member"));
 
-        final ConnectorObject object = connector.getObject(ObjectClass.GROUP, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.GROUP, uid, oob.build());
 
         // Returned attributes: NAME and UID
         assertEquals(3, object.getAttributes().size());
         assertFalse(object.getAttributeByName("member").getValue().isEmpty());
 
-        assertTrue(util.getEntryDN(ids.getKey(), ObjectClass.GROUP).equalsIgnoreCase(object.getName().getNameValue()));
+        assertTrue(UTIL.getEntryDN(ids.getKey(), ObjectClass.GROUP).equalsIgnoreCase(object.getName().getNameValue()));
     }
 
     @Test
     public void renameWithoutDN() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
-        final Map.Entry<String, String> ids = util.getEntryIDs("5");
+        final Map.Entry<String, String> ids = UTIL.getEntryIDs("5");
 
         final List<Attribute> attrToReplace = Arrays.asList(new Attribute[] { AttributeBuilder.build("cn", ids.getKey()
             + "_new") });
 
-        Uid uid = connector.update(
+        Uid uid = CONNECTOR.update(
                 ObjectClass.GROUP, new Uid(ids.getValue()), new HashSet<>(attrToReplace), null);
 
         assertNotNull(uid);
@@ -454,7 +453,7 @@ public class GroupCrudTestITCase extends GroupTest {
         final OperationOptionsBuilder oob = new OperationOptionsBuilder();
         oob.setAttributesToGet("cn");
 
-        final ConnectorObject object = connector.getObject(ObjectClass.GROUP, uid, oob.build());
+        final ConnectorObject object = CONNECTOR.getObject(ObjectClass.GROUP, uid, oob.build());
 
         // Returned attributes: cn, NAME and UID
         assertEquals(3, object.getAttributes().size());
@@ -464,8 +463,8 @@ public class GroupCrudTestITCase extends GroupTest {
 
     @Test
     public void issueAD29() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
         final List<ConnectorObject> results = new ArrayList<>();
         final ResultsHandler handler = results::add;
@@ -483,17 +482,17 @@ public class GroupCrudTestITCase extends GroupTest {
             // -------------------------------------------------
             // Create a new Group
             // -------------------------------------------------
-            final Map.Entry<String, String> gid = util.getEntryIDs("GAD29", ObjectClass.GROUP);
+            final Map.Entry<String, String> gid = UTIL.getEntryIDs("GAD29", ObjectClass.GROUP);
 
-            assertNull(connector.getObject(ObjectClass.GROUP, new Uid(gid.getValue()), null));
+            assertNull(CONNECTOR.getObject(ObjectClass.GROUP, new Uid(gid.getValue()), null));
 
-            Set<Attribute> attributes = util.getSimpleGroupProfile(gid, true);
+            Set<Attribute> attributes = UTIL.getSimpleGroupProfile(gid, true);
 
-            guid = connector.create(ObjectClass.GROUP, attributes, null);
+            guid = CONNECTOR.create(ObjectClass.GROUP, attributes, null);
             assertNotNull(guid);
             assertEquals(gid.getValue(), guid.getUidValue());
 
-            final ConnectorObject group = connector.getObject(ObjectClass.GROUP, guid, oob.build());
+            final ConnectorObject group = CONNECTOR.getObject(ObjectClass.GROUP, guid, oob.build());
             final SID gsid = SID.parse((byte[]) group.getAttributeByName("objectSID").getValue().get(0));
             assertNotNull(gsid);
 
@@ -505,11 +504,11 @@ public class GroupCrudTestITCase extends GroupTest {
             // -------------------------------------------------
             // Create a new Group member
             // -------------------------------------------------
-            final Map.Entry<String, String> ids = util.getEntryIDs("UAD29", ObjectClass.ACCOUNT);
+            final Map.Entry<String, String> ids = UTIL.getEntryIDs("UAD29", ObjectClass.ACCOUNT);
 
-            assertNull(connector.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
+            assertNull(CONNECTOR.getObject(ObjectClass.ACCOUNT, new Uid(ids.getValue()), null));
 
-            attributes = util.getSimpleUserProfile(ids, conf, false);
+            attributes = UTIL.getSimpleUserProfile(ids, CONF, false);
 
             // add group
             Attribute ldapGroups = AttributeUtil.find("ldapGroups", attributes);
@@ -523,14 +522,14 @@ public class GroupCrudTestITCase extends GroupTest {
                 }
             }
 
-            groupsToBeAdded.add(String.format("CN=%s,CN=Users,%s", gid.getKey(), baseContext));
+            groupsToBeAdded.add("CN=%s,CN=Users,%s".formatted(gid.getKey(), baseContext));
             attributes.add(AttributeBuilder.build("ldapGroups", groupsToBeAdded));
 
-            uuid = connector.create(ObjectClass.ACCOUNT, attributes, null);
+            uuid = CONNECTOR.create(ObjectClass.ACCOUNT, attributes, null);
             assertNotNull(uuid);
             assertEquals(ids.getValue(), uuid.getUidValue());
 
-            ConnectorObject user = connector.getObject(ObjectClass.ACCOUNT, uuid, oob.build());
+            ConnectorObject user = CONNECTOR.getObject(ObjectClass.ACCOUNT, uuid, oob.build());
             SID usid = SID.parse((byte[]) user.getAttributeByName("objectSID").getValue().get(0));
             assertNotNull(usid);
 
@@ -544,13 +543,13 @@ public class GroupCrudTestITCase extends GroupTest {
             List<Attribute> attrToReplace = Arrays.asList(new Attribute[] {
                 AttributeBuilder.build(PRIMARYGROUPID, String.valueOf(NumberFacility.getUInt(groupID))) });
 
-            uuid = connector.update(
+            uuid = CONNECTOR.update(
                     ObjectClass.ACCOUNT,
                     new Uid(ids.getValue()),
                     new HashSet<>(attrToReplace),
                     null);
 
-            user = connector.getObject(ObjectClass.ACCOUNT, uuid, oob.build());
+            user = CONNECTOR.getObject(ObjectClass.ACCOUNT, uuid, oob.build());
             usid = SID.parse((byte[]) user.getAttributeByName(OBJECTSID).getValue().get(0));
             assertNotNull(usid);
 
@@ -560,7 +559,7 @@ public class GroupCrudTestITCase extends GroupTest {
             final SID groupSID = ADUtilities.getPrimaryGroupSID(usid,
                     NumberFacility.getUIntBytes(Integer.parseInt(primaryGID)));
 
-            connector.search(ObjectClass.GROUP,
+            CONNECTOR.search(ObjectClass.GROUP,
                     FilterBuilder.equalTo(AttributeBuilder.build(OBJECTSID, groupSID.toByteArray())),
                     handler,
                     oob.build());
@@ -570,7 +569,7 @@ public class GroupCrudTestITCase extends GroupTest {
             // -------------------------------------------------
             // Check for primary groups into ldapGroups
             // -------------------------------------------------
-            user = connector.getObject(ObjectClass.ACCOUNT, uuid, oob.build());
+            user = CONNECTOR.getObject(ObjectClass.ACCOUNT, uuid, oob.build());
             ldapGroups = user.getAttributeByName("memberOf");
 
             boolean found = false;
@@ -588,33 +587,33 @@ public class GroupCrudTestITCase extends GroupTest {
             attrToReplace = Arrays.asList(new Attribute[] {
                 AttributeBuilder.build("description", "a new description") });
 
-            connector.update(ObjectClass.GROUP, guid, new HashSet<>(attrToReplace), null);
+            CONNECTOR.update(ObjectClass.GROUP, guid, new HashSet<>(attrToReplace), null);
             // -------------------------------------------------
 
             // -------------------------------------------------
             // Add group to user
             // -------------------------------------------------
             attrToReplace = Arrays.asList(new Attribute[] {
-                AttributeBuilder.build("ldapGroups", Collections.singleton(group.getName().getNameValue())) });
+                AttributeBuilder.build("ldapGroups", Set.of(group.getName().getNameValue())) });
 
-            connector.update(ObjectClass.ACCOUNT, uuid, new HashSet<>(attrToReplace), null);
+            CONNECTOR.update(ObjectClass.ACCOUNT, uuid, new HashSet<>(attrToReplace), null);
             // -------------------------------------------------
 
         } finally {
             if (uuid != null) {
-                connector.delete(ObjectClass.ACCOUNT, uuid, null);
+                CONNECTOR.delete(ObjectClass.ACCOUNT, uuid, null);
             }
 
             if (guid != null) {
-                connector.delete(ObjectClass.GROUP, guid, null);
+                CONNECTOR.delete(ObjectClass.GROUP, guid, null);
             }
         }
     }
 
     @Test
     public void issueAD56() {
-        assertNotNull(connector);
-        assertNotNull(conf);
+        assertNotNull(CONNECTOR);
+        assertNotNull(CONF);
 
         Uid guid = null;
         try {
@@ -622,17 +621,17 @@ public class GroupCrudTestITCase extends GroupTest {
             final OperationOptionsBuilder oob = new OperationOptionsBuilder();
             oob.setAttributesToGet("cn", "sAMAccountName", "objectSID", "primaryGroupID", "memberOf");
 
-            final Map.Entry<String, String> gid = util.getEntryIDs("GAD56", ObjectClass.GROUP);
+            final Map.Entry<String, String> gid = UTIL.getEntryIDs("GAD56", ObjectClass.GROUP);
 
-            assertNull(connector.getObject(ObjectClass.GROUP, new Uid(gid.getValue()), null));
+            assertNull(CONNECTOR.getObject(ObjectClass.GROUP, new Uid(gid.getValue()), null));
 
-            Set<Attribute> attributes = util.getSimpleGroupProfile(gid, true);
+            Set<Attribute> attributes = UTIL.getSimpleGroupProfile(gid, true);
 
-            guid = connector.create(ObjectClass.GROUP, attributes, null);
+            guid = CONNECTOR.create(ObjectClass.GROUP, attributes, null);
             assertNotNull(guid);
             assertEquals(gid.getValue(), guid.getUidValue());
 
-            ConnectorObject group = connector.getObject(ObjectClass.GROUP, guid, oob.build());
+            ConnectorObject group = CONNECTOR.getObject(ObjectClass.GROUP, guid, oob.build());
             assertNotNull(group);
             assertEquals(gid.getValue(), group.getAttributeByName("sAMAccountName").getValue().iterator().next());
             assertNotEquals(gid.getValue(), group.getAttributeByName("cn").getValue().iterator().next());
@@ -640,8 +639,8 @@ public class GroupCrudTestITCase extends GroupTest {
             ADConfiguration newConf = getSimpleConf(PROP);
             newConf.setGidAttribute("cn");
 
-            assertNotNull(conf);
-            conf.validate();
+            assertNotNull(CONF);
+            CONF.validate();
 
             ConnectorFacadeFactory factory = ConnectorFacadeFactory.getInstance();
 
@@ -657,8 +656,8 @@ public class GroupCrudTestITCase extends GroupTest {
             newConf = getSimpleConf(PROP);
             newConf.setGidAttribute("sAMAccountName");
 
-            assertNotNull(conf);
-            conf.validate();
+            assertNotNull(CONF);
+            CONF.validate();
 
             factory = ConnectorFacadeFactory.getInstance();
 
@@ -672,7 +671,7 @@ public class GroupCrudTestITCase extends GroupTest {
             assertNotNull(group);
         } finally {
             if (guid != null) {
-                connector.delete(ObjectClass.GROUP, guid, null);
+                CONNECTOR.delete(ObjectClass.GROUP, guid, null);
             }
         }
     }

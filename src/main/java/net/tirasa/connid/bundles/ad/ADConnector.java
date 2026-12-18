@@ -16,7 +16,6 @@
 package net.tirasa.connid.bundles.ad;
 
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -60,7 +59,7 @@ public class ADConnector extends LdapConnector {
     public static final String SDDL_ATTR = "ntSecurityDescriptor";
 
     // These attributes have to be removed for ADDS 2012
-    public final static List<String> ADDS2012_ATTRIBUTES_TO_BE_REMOVED = Arrays.asList(
+    public static final List<String> ADDS2012_ATTRIBUTES_TO_BE_REMOVED = Arrays.asList(
             "msds-memberOfTransitive", "msDS-parentdistname", "msds-memberTransitive");
 
     //some useful constants from lmaccess.h
@@ -106,12 +105,12 @@ public class ADConnector extends LdapConnector {
             if (ldapGroups != null) {
                 attributes.remove(ldapGroups);
                 ldapGroupsToBeAdded.addAll(ldapGroups.getValue() == null
-                        ? Collections.<String>emptyList()
+                        ? List.of()
                         : Arrays.asList(ldapGroups.getValue().toArray(new String[ldapGroups.getValue().size()])));
             }
 
             ldapGroupsToBeAdded.addAll(((ADConfiguration) config).getMemberships() == null
-                    ? Collections.<String>emptyList() : Arrays.asList(((ADConfiguration) config).getMemberships()));
+                    ? List.of() : Arrays.asList(((ADConfiguration) config).getMemberships()));
 
             // add groups
             attributes.add(AttributeBuilder.build("ldapGroups", ldapGroupsToBeAdded));
@@ -143,13 +142,13 @@ public class ADConnector extends LdapConnector {
 
                 final Set<String> ldapGroupsToBeAdded = new HashSet<String>(
                         ldapGroups.getValue() == null
-                        ? Collections.<String>emptyList()
+                        ? List.of()
                         : Arrays.asList(ldapGroups.getValue().toArray(
                         new String[ldapGroups.getValue().size()])));
 
                 String[] memberships = ((ADConfiguration) config).getMemberships();
                 ldapGroupsToBeAdded.addAll(memberships == null
-                        ? Collections.<String>emptyList() : Arrays.asList(memberships));
+                        ? List.of() : Arrays.asList(memberships));
 
                 // add groups
                 attributes.add(AttributeBuilder.build("ldapGroups", ldapGroupsToBeAdded));
